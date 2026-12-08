@@ -26,10 +26,12 @@ import {
   ExamHistoryEntry,
   ExamMeta,
   HealthResponse,
+  OptimizationFeedback,
   ProgressStore,
   Question,
   ResultSet,
   RunResponse,
+  VisualizeResponse,
 } from './types';
 import { Sidebar } from './components/Sidebar';
 import { ProblemPane } from './components/ProblemPane';
@@ -49,9 +51,12 @@ export default function App() {
   const [activeQuestionId, setActiveQuestionId] = useState<string>('');
   const [sql, setSql] = useState<string>('');
   const [running, setRunning] = useState(false);
+  const [visualizing, setVisualizing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [runResult, setRunResult] = useState<RunResponse | null>(null);
+  const [traceResult, setTraceResult] = useState<VisualizeResponse | null>(null);
   const [verdict, setVerdict] = useState<'correct' | 'wrong' | null>(null);
+  const [optimization, setOptimization] = useState<OptimizationFeedback | null>(null);
   const [previewCache, setPreviewCache] = useState<Record<string, Record<string, ResultSet>>>({});
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [reloading, setReloading] = useState(false);
@@ -153,7 +158,9 @@ export default function App() {
       setActiveQuestionId(q.id);
       setSql(progress.questions[q.id]?.lastSql || '');
       setRunResult(null);
+      setTraceResult(null);
       setVerdict(null);
+      setOptimization(null);
     }
   };
 
@@ -161,7 +168,9 @@ export default function App() {
     setActiveQuestionId(q.id);
     setSql(progress.questions[q.id]?.lastSql || '');
     setRunResult(null);
+    setTraceResult(null);
     setVerdict(null);
+    setOptimization(null);
   };
 
   const handleJumpToQuestion = (dbId: string, q: Question) => {
@@ -169,7 +178,9 @@ export default function App() {
     setActiveQuestionId(q.id);
     setSql(progress.questions[q.id]?.lastSql || '');
     setRunResult(null);
+    setTraceResult(null);
     setVerdict(null);
+    setOptimization(null);
     setMode('practice');
   };
 
@@ -184,6 +195,7 @@ export default function App() {
     if (!activeDb) return;
     setRunning(true);
     setVerdict(null);
+    setOptimization(null);
     try {
       const res = await api.runSql(activeDb.id, sql);
       setRunResult(res);
@@ -200,16 +212,32 @@ export default function App() {
     }
   };
 
+  const handleVisualize = async () => {
+    if (!activeDb) return;
+    setVisualizing(true);
+    try {
+      const res = await api.visualizeSql(activeDb.id, sql);
+      setTraceResult(res);
+    } catch (err: any) {
+      setTraceResult({ ok: false, error: err?.message || 'Lỗi phân tích luồng.' });
+    } finally {
+      setVisualizing(false);
+    }
+  };
+
   const handleSubmit = async () => {
     if (!activeDb || !activeQuestion) return;
     setSubmitting(true);
     setVerdict(null);
+    setOptimization(null);
     try {
       const res = await api.submitSql(activeDb.id, activeQuestion.id, sql);
       setVerdict(res.verdict);
+      setOptimization(res.verdict === 'correct' ? res.optimization || null : null);
       setProgress((prev) => recordSubmission(prev, activeQuestion.id, res.verdict, sql));
     } catch {
       setVerdict('wrong');
+      setOptimization(null);
     } finally {
       setSubmitting(false);
     }
@@ -421,19 +449,25 @@ export default function App() {
                   sql={sql}
                   onChange={handleSqlChange}
                   onRun={handleRun}
+                  onVisualize={handleVisualize}
                   onSubmit={handleSubmit}
                   onReset={() => {
                     handleSqlChange('');
                     setRunResult(null);
+                    setTraceResult(null);
                     setVerdict(null);
+                    setOptimization(null);
                   }}
                   onNextQuestion={nextQuestion}
                   insertRequest={insertReq}
                   theme={theme}
                   running={running}
+                  visualizing={visualizing}
                   submitting={submitting}
                   runResult={runResult}
+                  traceResult={traceResult}
                   verdict={verdict}
+                  optimization={optimization}
                 />
               </div>
             </div>

@@ -370,6 +370,336 @@
       "verifyTables": [
         "MONHOC"
       ]
+    },
+    {
+      "id": "sv-25",
+      "title": "Sinh viên sinh năm 2005 thuộc khoa CNTT",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "WHERE",
+        "ORDER BY"
+      ],
+      "prompt": "Liệt kê MaSV, HoTen, Phai, NamSinh của các sinh viên sinh năm 2005 thuộc khoa 'CNTT'. Sắp xếp tăng dần theo MaSV.",
+      "referenceSql": "SELECT MaSV, HoTen, Phai, NamSinh FROM SINHVIEN WHERE NamSinh = 2005 AND MaKhoa = 'CNTT' ORDER BY MaSV ASC;",
+      "orderMatters": true
+    },
+    {
+      "id": "sv-26",
+      "title": "Môn học có số tín chỉ cao nhất (xử lý đồng hạng)",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "TOP-N TIES",
+        "ORDER BY"
+      ],
+      "prompt": "Liệt kê MaMH, TenMH, SoTC của các môn học có số tín chỉ lớn nhất (lấy tất cả nếu đồng hạng).",
+      "referenceSql": "SELECT TOP (1) WITH TIES MaMH, TenMH, SoTC FROM MONHOC ORDER BY SoTC DESC;"
+    },
+    {
+      "id": "sv-27",
+      "title": "Thống kê số sinh viên Nam/Nữ theo từng khoa",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "CASE",
+        "GROUP BY",
+        "LEFT JOIN"
+      ],
+      "prompt": "Liệt kê MaKhoa, TenKhoa, số sinh viên N'Nam' (SoNam), số sinh viên N'Nữ' (SoNu) và tổng sinh viên (TongSV) của từng khoa.",
+      "referenceSql": "SELECT k.MaKhoa, k.TenKhoa, SUM(CASE WHEN sv.Phai = N'Nam' THEN 1 ELSE 0 END) AS SoNam, SUM(CASE WHEN sv.Phai = N'Nữ' THEN 1 ELSE 0 END) AS SoNu, COUNT(sv.MaSV) AS TongSV FROM KHOA k LEFT JOIN SINHVIEN sv ON k.MaKhoa = sv.MaKhoa GROUP BY k.MaKhoa, k.TenKhoa;"
+    },
+    {
+      "id": "sv-28",
+      "title": "Môn học chưa có sinh viên nào thi",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "ANTI-JOIN",
+        "LEFT JOIN"
+      ],
+      "prompt": "Liệt kê MaMH, TenMH, SoTC của các môn học chưa có dữ liệu điểm thi nào trong bảng KETQUA.",
+      "referenceSql": "SELECT mh.MaMH, mh.TenMH, mh.SoTC FROM MONHOC mh LEFT JOIN KETQUA kq ON mh.MaMH = kq.MaMH WHERE kq.MaMH IS NULL;"
+    },
+    {
+      "id": "sv-29",
+      "title": "Sinh viên đã thi cả môn MH01 lẫn MH02 (INTERSECT)",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "SET OPS",
+        "JOIN"
+      ],
+      "prompt": "Tìm MaSV, HoTen của các sinh viên đã từng thi cả môn 'MH01' và môn 'MH02'.",
+      "referenceSql": "SELECT sv.MaSV, sv.HoTen FROM SINHVIEN sv JOIN KETQUA kq ON sv.MaSV = kq.MaSV WHERE kq.MaMH = 'MH01' INTERSECT SELECT sv.MaSV, sv.HoTen FROM SINHVIEN sv JOIN KETQUA kq ON sv.MaSV = kq.MaSV WHERE kq.MaMH = 'MH02';"
+    },
+    {
+      "id": "sv-30",
+      "title": "Sinh viên khoa CNTT nhưng chưa thi môn MH03 (EXCEPT)",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "SET OPS",
+        "WHERE"
+      ],
+      "prompt": "Liệt kê MaSV, HoTen của các sinh viên thuộc khoa 'CNTT' nhưng chưa từng thi môn 'MH03'.",
+      "referenceSql": "SELECT MaSV, HoTen FROM SINHVIEN WHERE MaKhoa = 'CNTT' EXCEPT SELECT sv.MaSV, sv.HoTen FROM SINHVIEN sv JOIN KETQUA kq ON sv.MaSV = kq.MaSV WHERE sv.MaKhoa = 'CNTT' AND kq.MaMH = 'MH03';"
+    },
+    {
+      "id": "sv-31",
+      "title": "Thủ khoa từng môn học theo điểm cao nhất (Window)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "WINDOW",
+        "CTE"
+      ],
+      "prompt": "Với mỗi môn học đã có điểm thi, tìm sinh viên đạt điểm cao nhất (nếu đồng hạng lấy tất cả). Trả về MaMH, TenMH, MaSV, HoTen, Diem.",
+      "referenceSql": "WITH XH AS (SELECT kq.MaMH, mh.TenMH, kq.MaSV, sv.HoTen, kq.Diem, DENSE_RANK() OVER (PARTITION BY kq.MaMH ORDER BY kq.Diem DESC) AS rk FROM KETQUA kq JOIN MONHOC mh ON kq.MaMH = mh.MaMH JOIN SINHVIEN sv ON kq.MaSV = sv.MaSV) SELECT MaMH, TenMH, MaSV, HoTen, Diem FROM XH WHERE rk = 1;"
+    },
+    {
+      "id": "sv-32",
+      "title": "Sinh viên thi lại lần 2 cải thiện điểm so với lần 1 (Self-Join)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "SELF-JOIN",
+        "JOIN"
+      ],
+      "prompt": "Liệt kê MaSV, HoTen, MaMH, DiemLan1, DiemLan2 và mức tăng (DiemLan2 - DiemLan1 AS MucTang) của các sinh viên có điểm lần thi 2 lớn hơn điểm lần thi 1 ở cùng một môn.",
+      "referenceSql": "SELECT sv.MaSV, sv.HoTen, k1.MaMH, k1.Diem AS DiemLan1, k2.Diem AS DiemLan2, (k2.Diem - k1.Diem) AS MucTang FROM KETQUA k1 JOIN KETQUA k2 ON k1.MaSV = k2.MaSV AND k1.MaMH = k2.MaMH AND k1.LanThi = 1 AND k2.LanThi = 2 JOIN SINHVIEN sv ON k1.MaSV = sv.MaSV WHERE k2.Diem > k1.Diem;"
+    },
+    {
+      "id": "sv-33",
+      "title": "Sinh viên có điểm lần 1 môn MH01 cao hơn trung bình môn MH01",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "SUBQUERY",
+        "JOIN"
+      ],
+      "prompt": "Liệt kê MaSV, HoTen, Diem của các sinh viên có điểm LanThi = 1 môn 'MH01' lớn hơn điểm trung bình LanThi = 1 của môn 'MH01'.",
+      "referenceSql": "SELECT sv.MaSV, sv.HoTen, kq.Diem FROM SINHVIEN sv JOIN KETQUA kq ON sv.MaSV = kq.MaSV WHERE kq.MaMH = 'MH01' AND kq.LanThi = 1 AND kq.Diem > (SELECT AVG(Diem) FROM KETQUA WHERE MaMH = 'MH01' AND LanThi = 1);"
+    },
+    {
+      "id": "sv-34",
+      "title": "Cộng 0.5 điểm khuyến khích cho bài thi lần 1 dưới 5 của khoa KT",
+      "difficulty": "hard",
+      "type": "dml",
+      "skills": [
+        "UPDATE",
+        "SUBQUERY",
+        "CASE"
+      ],
+      "prompt": "Cộng thêm 0.50 điểm (không vượt quá 10.00) cho các kết quả thi LanThi = 1 có Diem < 5.00 của sinh viên thuộc khoa 'KT'.",
+      "referenceSql": "UPDATE KETQUA SET Diem = CASE WHEN Diem + 0.50 > 10.00 THEN 10.00 ELSE Diem + 0.50 END WHERE LanThi = 1 AND Diem < 5.00 AND MaSV IN (SELECT MaSV FROM SINHVIEN WHERE MaKhoa = 'KT');",
+      "verifyTables": [
+        "KETQUA"
+      ]
+    },
+    {
+      "id": "sv-35",
+      "title": "Trigger kiểm tra điểm [0..10] và tính tuần tự LanThi trên KETQUA",
+      "difficulty": "boss",
+      "type": "trigger",
+      "skills": [
+        "TRIGGER",
+        "MULTI-ROW"
+      ],
+      "prompt": "Viết trigger AFTER INSERT, UPDATE trên KETQUA kiểm tra: 0 <= Diem <= 10, LanThi >= 1, và nếu LanThi > 1 thì bắt buộc đã có kết quả của (LanThi - 1) cho cùng (MaSV, MaMH). Nếu vi phạm thì ROLLBACK TRANSACTION.",
+      "referenceSql": "CREATE TRIGGER trg_CheckKetQuaHopLe ON KETQUA AFTER INSERT, UPDATE AS BEGIN SET NOCOUNT ON; IF EXISTS (SELECT 1 FROM inserted WHERE Diem < 0 OR Diem > 10 OR LanThi < 1) BEGIN PRINT N'Điểm hoặc lần thi không hợp lệ'; ROLLBACK TRANSACTION; RETURN; END IF EXISTS (SELECT 1 FROM inserted i WHERE i.LanThi > 1 AND NOT EXISTS (SELECT 1 FROM KETQUA k WHERE k.MaSV = i.MaSV AND k.MaMH = i.MaMH AND k.LanThi = i.LanThi - 1)) BEGIN PRINT N'Chưa có kết quả của lần thi trước đó'; ROLLBACK TRANSACTION; RETURN; END END;",
+      "triggerTests": [
+        {
+          "name": "valid_lan2",
+          "sql": "INSERT INTO KETQUA VALUES ('SV03', 'MH01', 2, 7.00);",
+          "expectRollback": false,
+          "verifySql": "SELECT COUNT(*) FROM KETQUA WHERE MaSV = 'SV03' AND MaMH = 'MH01' AND LanThi = 2;"
+        },
+        {
+          "name": "invalid_diem_gt10",
+          "sql": "INSERT INTO KETQUA VALUES ('SV06', 'MH06', 1, 11.00);",
+          "expectRollback": true,
+          "verifySql": "SELECT COUNT(*) FROM KETQUA WHERE MaSV = 'SV06' AND MaMH = 'MH06';"
+        },
+        {
+          "name": "invalid_skip_lan1",
+          "sql": "INSERT INTO KETQUA VALUES ('SV06', 'MH06', 2, 8.00);",
+          "expectRollback": true,
+          "verifySql": "SELECT COUNT(*) FROM KETQUA WHERE MaSV = 'SV06' AND MaMH = 'MH06';"
+        }
+      ]
+    },
+    {
+      "id": "sv-36",
+      "title": "Sinh viên nữ có họ \"Trần\" hoặc \"Phạm\"",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "WHERE",
+        "STRING"
+      ],
+      "prompt": "Liệt kê MaSV, HoTen, NamSinh, MaKhoa của các sinh viên nữ (Phai = N'Nữ') có HoTen bắt đầu bằng N'Trần' hoặc N'Phạm'.",
+      "referenceSql": "SELECT MaSV, HoTen, NamSinh, MaKhoa FROM SINHVIEN WHERE Phai = N'Nữ' AND (HoTen LIKE N'Trần%' OR HoTen LIKE N'Phạm%');"
+    },
+    {
+      "id": "sv-37",
+      "title": "Tổng số tín chỉ các môn học theo từng khoa",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "JOIN",
+        "GROUP BY"
+      ],
+      "prompt": "Liệt kê MaKhoa, TenKhoa, số môn học (SoMon) và tổng số tín chỉ (TongSoTC) của từng khoa.",
+      "referenceSql": "SELECT k.MaKhoa, k.TenKhoa, COUNT(mh.MaMH) AS SoMon, SUM(mh.SoTC) AS TongSoTC FROM KHOA k LEFT JOIN MONHOC mh ON k.MaKhoa = mh.MaKhoa GROUP BY k.MaKhoa, k.TenKhoa;"
+    },
+    {
+      "id": "sv-38",
+      "title": "Sinh viên chưa có bất kỳ kết quả thi nào",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "ANTI-JOIN",
+        "LEFT JOIN"
+      ],
+      "prompt": "Liệt kê MaSV, HoTen, MaKhoa của các sinh viên chưa có bất kỳ dòng điểm nào trong KETQUA.",
+      "referenceSql": "SELECT sv.MaSV, sv.HoTen, sv.MaKhoa FROM SINHVIEN sv LEFT JOIN KETQUA kq ON sv.MaSV = kq.MaSV WHERE kq.MaSV IS NULL;"
+    },
+    {
+      "id": "sv-39",
+      "title": "Thêm cột Email VARCHAR(100) vào bảng SINHVIEN",
+      "difficulty": "easy",
+      "type": "ddl",
+      "skills": [
+        "DDL"
+      ],
+      "prompt": "Thêm cột Email kiểu VARCHAR(100) vào bảng SINHVIEN.",
+      "referenceSql": "ALTER TABLE SINHVIEN ADD Email VARCHAR(100);",
+      "verify": {
+        "table": "SINHVIEN",
+        "column": "Email",
+        "dataType": "varchar"
+      }
+    },
+    {
+      "id": "sv-40",
+      "title": "Điểm cao nhất của mỗi sinh viên trên từng môn đã thi",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "GROUP BY",
+        "JOIN"
+      ],
+      "prompt": "Liệt kê MaSV, HoTen, MaMH, TenMH và điểm cao nhất qua các lần thi (MAX(kq.Diem) AS DiemCaoNhat).",
+      "referenceSql": "SELECT sv.MaSV, sv.HoTen, mh.MaMH, mh.TenMH, MAX(kq.Diem) AS DiemCaoNhat FROM KETQUA kq JOIN SINHVIEN sv ON kq.MaSV = sv.MaSV JOIN MONHOC mh ON kq.MaMH = mh.MaMH GROUP BY sv.MaSV, sv.HoTen, mh.MaMH, mh.TenMH;"
+    },
+    {
+      "id": "sv-41",
+      "title": "Sinh viên chưa từng bị điểm dưới 5.0 ở bất kỳ lần thi nào (có thi >= 1 môn)",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "GROUP BY",
+        "HAVING",
+        "JOIN"
+      ],
+      "prompt": "Liệt kê MaSV, HoTen của các sinh viên đã từng thi ít nhất 1 môn và KHÔNG có bất kỳ lượt thi nào đạt Diem < 5.0.",
+      "referenceSql": "SELECT sv.MaSV, sv.HoTen FROM SINHVIEN sv JOIN KETQUA kq ON sv.MaSV = kq.MaSV GROUP BY sv.MaSV, sv.HoTen HAVING MIN(kq.Diem) >= 5.0;"
+    },
+    {
+      "id": "sv-42",
+      "title": "Sinh viên thi môn học ngoài khoa của mình",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "JOIN",
+        "WHERE"
+      ],
+      "prompt": "Liệt kê không trùng lặp MaSV, HoTen, MaKhoa của sinh viên cùng MaMH, TenMH của môn học mà sinh viên đó đã thi nhưng môn học thuộc khoa khác với khoa của sinh viên.",
+      "referenceSql": "SELECT DISTINCT sv.MaSV, sv.HoTen, sv.MaKhoa, mh.MaMH, mh.TenMH FROM KETQUA kq JOIN SINHVIEN sv ON kq.MaSV = sv.MaSV JOIN MONHOC mh ON kq.MaMH = mh.MaMH WHERE sv.MaKhoa <> mh.MaKhoa;"
+    },
+    {
+      "id": "sv-43",
+      "title": "Điểm trung bình có trọng số tín chỉ (lấy điểm cao nhất mỗi môn) của từng SV",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "CTE",
+        "GROUP BY"
+      ],
+      "prompt": "Với mỗi sinh viên đã có điểm, lấy điểm cao nhất của từng môn họ đã thi rồi tính ĐTB có trọng số tín chỉ: CAST(ROUND(SUM(DiemMax * SoTC) * 1.0 / SUM(SoTC), 2) AS DECIMAL(4,2)) AS DTB_TinChi. Trả về MaSV, HoTen, DTB_TinChi.",
+      "referenceSql": "WITH DM AS (SELECT kq.MaSV, kq.MaMH, MAX(kq.Diem) AS DiemMax FROM KETQUA kq GROUP BY kq.MaSV, kq.MaMH) SELECT sv.MaSV, sv.HoTen, CAST(ROUND(SUM(dm.DiemMax * mh.SoTC) * 1.0 / SUM(mh.SoTC), 2) AS DECIMAL(4,2)) AS DTB_TinChi FROM DM dm JOIN SINHVIEN sv ON dm.MaSV = sv.MaSV JOIN MONHOC mh ON dm.MaMH = mh.MaMH GROUP BY sv.MaSV, sv.HoTen;"
+    },
+    {
+      "id": "sv-44",
+      "title": "Xếp hạng điểm trung bình lần 1 trong từng khoa (Window + CTE)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "WINDOW",
+        "CTE"
+      ],
+      "prompt": "Tính điểm trung bình các bài thi LanThi = 1 của từng sinh viên (CAST(AVG(Diem) AS DECIMAL(4,2)) AS DTB_Lan1), sau đó xếp hạng giảm dần trong từng khoa bằng DENSE_RANK() AS HangKhoa. Trả về MaKhoa, MaSV, HoTen, DTB_Lan1, HangKhoa.",
+      "referenceSql": "WITH DTB AS (SELECT sv.MaKhoa, sv.MaSV, sv.HoTen, CAST(AVG(kq.Diem) AS DECIMAL(4,2)) AS DTB_Lan1 FROM SINHVIEN sv JOIN KETQUA kq ON sv.MaSV = kq.MaSV WHERE kq.LanThi = 1 GROUP BY sv.MaKhoa, sv.MaSV, sv.HoTen) SELECT MaKhoa, MaSV, HoTen, DTB_Lan1, DENSE_RANK() OVER (PARTITION BY MaKhoa ORDER BY DTB_Lan1 DESC) AS HangKhoa FROM DTB;"
+    },
+    {
+      "id": "sv-45",
+      "title": "Sinh viên đạt điểm >= 8.0 ở TẤT CẢ các môn thuộc khoa KT (Phép chia)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "DIVISION",
+        "SUBQUERY"
+      ],
+      "prompt": "Tìm MaSV, HoTen của các sinh viên có ít nhất một lần thi đạt Diem >= 8.0 ở TẤT CẢ các môn học thuộc khoa 'KT'.",
+      "referenceSql": "SELECT sv.MaSV, sv.HoTen FROM SINHVIEN sv WHERE NOT EXISTS (SELECT 1 FROM MONHOC mh WHERE mh.MaKhoa = 'KT' AND NOT EXISTS (SELECT 1 FROM KETQUA kq WHERE kq.MaSV = sv.MaSV AND kq.MaMH = mh.MaMH AND kq.Diem >= 8.0));"
+    },
+    {
+      "id": "sv-46",
+      "title": "Xóa các môn học chưa có sinh viên nào thi",
+      "difficulty": "medium",
+      "type": "dml",
+      "skills": [
+        "DELETE",
+        "ANTI-JOIN"
+      ],
+      "prompt": "Xóa khỏi bảng MONHOC các môn học chưa có bất kỳ dữ liệu điểm thi nào trong KETQUA.",
+      "referenceSql": "DELETE FROM MONHOC WHERE MaMH NOT IN (SELECT DISTINCT MaMH FROM KETQUA);",
+      "verifyTables": [
+        "MONHOC"
+      ]
+    },
+    {
+      "id": "sv-47",
+      "title": "Trigger chặn cập nhật NamSinh không hợp lệ trên SINHVIEN",
+      "difficulty": "boss",
+      "type": "trigger",
+      "skills": [
+        "TRIGGER",
+        "MULTI-ROW"
+      ],
+      "prompt": "Viết trigger AFTER INSERT, UPDATE trên SINHVIEN kiểm tra NamSinh phải nằm trong khoảng 1980 đến 2010 và Phai chỉ được nhận N'Nam' hoặc N'Nữ'. Nếu vi phạm thì ROLLBACK TRANSACTION.",
+      "referenceSql": "CREATE TRIGGER trg_CheckSinhVienHopLe ON SINHVIEN AFTER INSERT, UPDATE AS BEGIN SET NOCOUNT ON; IF EXISTS (SELECT 1 FROM inserted WHERE NamSinh < 1980 OR NamSinh > 2010 OR Phai NOT IN (N'Nam', N'Nữ')) BEGIN PRINT N'Thông tin sinh viên không hợp lệ'; ROLLBACK TRANSACTION; RETURN; END END;",
+      "triggerTests": [
+        {
+          "name": "valid_sv",
+          "sql": "INSERT INTO SINHVIEN VALUES ('SV90', N'Nguyễn Văn Test', N'Nam', 2005, 'CNTT');",
+          "expectRollback": false,
+          "verifySql": "SELECT COUNT(*) FROM SINHVIEN WHERE MaSV = 'SV90';"
+        },
+        {
+          "name": "invalid_namsinh",
+          "sql": "INSERT INTO SINHVIEN VALUES ('SV91', N'Trần Sai Tuổi', N'Nữ', 2025, 'CNTT');",
+          "expectRollback": true,
+          "verifySql": "SELECT COUNT(*) FROM SINHVIEN WHERE MaSV = 'SV91';"
+        },
+        {
+          "name": "invalid_phai",
+          "sql": "UPDATE SINHVIEN SET Phai = N'Khác' WHERE MaSV = 'SV01';",
+          "expectRollback": true,
+          "verifySql": "SELECT Phai FROM SINHVIEN WHERE MaSV = 'SV01';"
+        }
+      ]
     }
   ]
 }

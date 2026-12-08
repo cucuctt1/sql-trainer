@@ -1,5 +1,12 @@
 const { validateUserSql, runUserSql, runSequenceInSandbox } = require('./db/mssqlRunner');
 
+// In-memory cache of reference SELECT results keyed by dbId::questionId::datasetIdx
+const refSelectCache = new Map();
+
+function clearGraderCache() {
+  refSelectCache.clear();
+}
+
 function normalizeCell(v) {
   if (v === null || v === undefined) return 'NULL';
   if (typeof v === 'number') {
@@ -52,14 +59,19 @@ async function gradeSelect(db, question, userSql, debugInfo) {
       return false;
     }
 
-    const refRes = await runUserSql(db.schemaSql, question.referenceSql, extraSeed);
-    if (!refRes.ok || !refRes.resultSets || refRes.resultSets.length === 0) {
-      debugInfo.reason = `Reference SELECT failed on dataset ${idx}: ${refRes.error || 'No result set'}`;
-      return false;
+    const cacheKey = `${db.id}::${question.id}::${idx}`;
+    let refRs = refSelectCache.get(cacheKey);
+    if (!refRs) {
+      const refRes = await runUserSql(db.schemaSql, question.referenceSql, extraSeed);
+      if (!refRes.ok || !refRes.resultSets || refRes.resultSets.length === 0) {
+        debugInfo.reason = `Reference SELECT failed on dataset ${idx}: ${refRes.error || 'No result set'}`;
+        return false;
+      }
+      refRs = refRes.resultSets[refRes.resultSets.length - 1];
+      refSelectCache.set(cacheKey, refRs);
     }
 
     const userRs = userRes.resultSets[userRes.resultSets.length - 1];
-    const refRs = refRes.resultSets[refRes.resultSets.length - 1];
     if (!resultSetsEqual(userRs, refRs, Boolean(question.orderMatters))) {
       debugInfo.reason = `Mismatch on dataset ${idx}`;
       return false;
@@ -211,4 +223,4 @@ async function gradeSubmission(db, question, userSql) {
   return { correct, debugReason: debugInfo.reason };
 }
 
-module.exports = { gradeSubmission };
+module.exports = { gradeSubmission, clearGraderCache };

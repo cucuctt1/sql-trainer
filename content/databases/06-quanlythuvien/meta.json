@@ -5,11 +5,57 @@
   "shortName": "QuanLyThuVien",
   "description": "Cơ sở dữ liệu thư viện đại học: Thể loại, Sách, Độc giả, Phiếu mượn và Chi tiết mượn trả (có giá trị NULL cho sách chưa trả, trễ hạn, tiền phạt và giới hạn mượn).",
   "tables": [
-    { "name": "THELOAI", "columns": ["MaTL (PK)", "TenTL"], "note": "Danh mục thể loại sách" },
-    { "name": "SACH", "columns": ["MaSach (PK)", "TenSach", "TacGia", "MaTL (FK)", "NamXB", "SoBan", "GiaBia"], "note": "Đầu sách, số bản lưu kho và giá bìa" },
-    { "name": "DOCGIA", "columns": ["MaDG (PK)", "HoTen", "LoaiDG", "NgayHetHan"], "note": "Độc giả (Sinh viên / Giảng viên) và hạn thẻ" },
-    { "name": "PHIEUMUON", "columns": ["MaPM (PK)", "MaDG (FK)", "NgayMuon", "HanTra"], "note": "Phiếu mượn sách" },
-    { "name": "CTMUON", "columns": ["MaPM (PK,FK)", "MaSach (PK,FK)", "NgayTraTT", "TienPhat"], "note": "Chi tiết mượn/trả (NgayTraTT = NULL nếu chưa trả)" }
+    {
+      "name": "THELOAI",
+      "columns": [
+        "MaTL (PK)",
+        "TenTL"
+      ],
+      "note": "Danh mục thể loại sách"
+    },
+    {
+      "name": "SACH",
+      "columns": [
+        "MaSach (PK)",
+        "TenSach",
+        "TacGia",
+        "MaTL (FK)",
+        "NamXB",
+        "SoBan",
+        "GiaBia"
+      ],
+      "note": "Đầu sách, số bản lưu kho và giá bìa"
+    },
+    {
+      "name": "DOCGIA",
+      "columns": [
+        "MaDG (PK)",
+        "HoTen",
+        "LoaiDG",
+        "NgayHetHan"
+      ],
+      "note": "Độc giả (Sinh viên / Giảng viên) và hạn thẻ"
+    },
+    {
+      "name": "PHIEUMUON",
+      "columns": [
+        "MaPM (PK)",
+        "MaDG (FK)",
+        "NgayMuon",
+        "HanTra"
+      ],
+      "note": "Phiếu mượn sách"
+    },
+    {
+      "name": "CTMUON",
+      "columns": [
+        "MaPM (PK,FK)",
+        "MaSach (PK,FK)",
+        "NgayTraTT",
+        "TienPhat"
+      ],
+      "note": "Chi tiết mượn/trả (NgayTraTT = NULL nếu chưa trả)"
+    }
   ],
   "questions": [
     {
@@ -17,7 +63,10 @@
       "title": "Sách thuộc thể loại Công nghệ thông tin xuất bản từ 2022 trở về sau",
       "difficulty": "easy",
       "type": "select",
-      "skills": ["JOIN", "WHERE"],
+      "skills": [
+        "JOIN",
+        "WHERE"
+      ],
       "prompt": "Liệt kê MaSach, TenSach, NamXB, GiaBia của các sách thuộc thể loại N'Công nghệ thông tin' có NamXB >= 2022.",
       "referenceSql": "SELECT s.MaSach, s.TenSach, s.NamXB, s.GiaBia FROM SACH s JOIN THELOAI tl ON s.MaTL = tl.MaTL WHERE tl.TenTL = N'Công nghệ thông tin' AND s.NamXB >= 2022;"
     },
@@ -26,7 +75,10 @@
       "title": "Các sách đang được mượn chưa trả (NgayTraTT IS NULL)",
       "difficulty": "easy",
       "type": "select",
-      "skills": ["JOIN", "WHERE"],
+      "skills": [
+        "JOIN",
+        "WHERE"
+      ],
       "prompt": "Liệt kê MaPM, HoTen (độc giả), MaSach, TenSach của các lượt mượn chưa trả sách (NgayTraTT IS NULL).",
       "referenceSql": "SELECT ct.MaPM, dg.HoTen, s.MaSach, s.TenSach FROM CTMUON ct JOIN PHIEUMUON pm ON ct.MaPM = pm.MaPM JOIN DOCGIA dg ON pm.MaDG = dg.MaDG JOIN SACH s ON ct.MaSach = s.MaSach WHERE ct.NgayTraTT IS NULL;"
     },
@@ -35,27 +87,42 @@
       "title": "Thêm cột NHAXB kiểu NVARCHAR(100) vào bảng SACH",
       "difficulty": "easy",
       "type": "ddl",
-      "skills": ["DDL"],
+      "skills": [
+        "DDL"
+      ],
       "prompt": "Thêm cột NHAXB kiểu NVARCHAR(100) vào bảng SACH.",
       "referenceSql": "ALTER TABLE SACH ADD NHAXB NVARCHAR(100);",
-      "verify": { "table": "SACH", "column": "NHAXB", "dataType": "nvarchar" }
+      "verify": {
+        "table": "SACH",
+        "column": "NHAXB",
+        "dataType": "nvarchar"
+      }
     },
     {
       "id": "tv-04",
       "title": "Thêm cột EMAIL kiểu VARCHAR(100) vào bảng DOCGIA",
       "difficulty": "easy",
       "type": "ddl",
-      "skills": ["DDL"],
+      "skills": [
+        "DDL"
+      ],
       "prompt": "Thêm cột EMAIL kiểu VARCHAR(100) vào bảng DOCGIA.",
       "referenceSql": "ALTER TABLE DOCGIA ADD EMAIL VARCHAR(100);",
-      "verify": { "table": "DOCGIA", "column": "EMAIL", "dataType": "varchar" }
+      "verify": {
+        "table": "DOCGIA",
+        "column": "EMAIL",
+        "dataType": "varchar"
+      }
     },
     {
       "id": "tv-05",
       "title": "Số đầu sách theo từng thể loại",
       "difficulty": "easy",
       "type": "select",
-      "skills": ["JOIN", "GROUP BY"],
+      "skills": [
+        "JOIN",
+        "GROUP BY"
+      ],
       "prompt": "Liệt kê MaTL, TenTL và số lượng đầu sách (SoDauSach) của từng thể loại (kể cả thể loại chưa có sách nếu có).",
       "referenceSql": "SELECT tl.MaTL, tl.TenTL, COUNT(s.MaSach) AS SoDauSach FROM THELOAI tl LEFT JOIN SACH s ON tl.MaTL = s.MaTL GROUP BY tl.MaTL, tl.TenTL;"
     },
@@ -64,7 +131,10 @@
       "title": "Các lượt trả sách trễ hạn kèm số ngày trễ",
       "difficulty": "medium",
       "type": "select",
-      "skills": ["JOIN", "DATE"],
+      "skills": [
+        "JOIN",
+        "DATE"
+      ],
       "prompt": "Liệt kê MaPM, MaSach, TenSach và số ngày trả trễ (SoNgayTre = DATEDIFF(DAY, pm.HanTra, ct.NgayTraTT)) của những lượt mượn đã trả nhưng NgayTraTT > HanTra.",
       "referenceSql": "SELECT ct.MaPM, s.MaSach, s.TenSach, DATEDIFF(DAY, pm.HanTra, ct.NgayTraTT) AS SoNgayTre FROM CTMUON ct JOIN PHIEUMUON pm ON ct.MaPM = pm.MaPM JOIN SACH s ON ct.MaSach = s.MaSach WHERE ct.NgayTraTT IS NOT NULL AND ct.NgayTraTT > pm.HanTra;"
     },
@@ -73,7 +143,9 @@
       "title": "Độc giả chưa từng mượn sách nào",
       "difficulty": "medium",
       "type": "select",
-      "skills": ["ANTI-JOIN"],
+      "skills": [
+        "ANTI-JOIN"
+      ],
       "prompt": "Liệt kê MaDG, HoTen, LoaiDG của các độc giả chưa từng có phiếu mượn nào.",
       "referenceSql": "SELECT dg.MaDG, dg.HoTen, dg.LoaiDG FROM DOCGIA dg WHERE NOT EXISTS (SELECT 1 FROM PHIEUMUON pm WHERE pm.MaDG = dg.MaDG);"
     },
@@ -82,7 +154,9 @@
       "title": "Sách chưa từng được độc giả nào mượn",
       "difficulty": "medium",
       "type": "select",
-      "skills": ["ANTI-JOIN"],
+      "skills": [
+        "ANTI-JOIN"
+      ],
       "prompt": "Liệt kê MaSach, TenSach, TenTL của các đầu sách chưa từng xuất hiện trong bảng CTMUON.",
       "referenceSql": "SELECT s.MaSach, s.TenSach, tl.TenTL FROM SACH s JOIN THELOAI tl ON s.MaTL = tl.MaTL WHERE s.MaSach NOT IN (SELECT MaSach FROM CTMUON);"
     },
@@ -91,7 +165,10 @@
       "title": "Độc giả vừa mượn sách CNTT vừa mượn sách Kinh tế",
       "difficulty": "medium",
       "type": "select",
-      "skills": ["SET OPS", "JOIN"],
+      "skills": [
+        "SET OPS",
+        "JOIN"
+      ],
       "prompt": "Liệt kê MaDG, HoTen của các độc giả đã từng mượn cả sách thuộc 'TL01' lẫn sách thuộc 'TL02'.",
       "referenceSql": "SELECT dg.MaDG, dg.HoTen FROM DOCGIA dg WHERE dg.MaDG IN (SELECT pm.MaDG FROM PHIEUMUON pm JOIN CTMUON ct ON pm.MaPM = ct.MaPM JOIN SACH s ON ct.MaSach = s.MaSach WHERE s.MaTL = 'TL01' INTERSECT SELECT pm.MaDG FROM PHIEUMUON pm JOIN CTMUON ct ON pm.MaPM = ct.MaPM JOIN SACH s ON ct.MaSach = s.MaSach WHERE s.MaTL = 'TL02');"
     },
@@ -100,7 +177,10 @@
       "title": "Độc giả mượn sách CNTT nhưng chưa từng mượn sách Kinh tế",
       "difficulty": "medium",
       "type": "select",
-      "skills": ["SET OPS", "JOIN"],
+      "skills": [
+        "SET OPS",
+        "JOIN"
+      ],
       "prompt": "Liệt kê MaDG, HoTen của các độc giả đã từng mượn sách thuộc 'TL01' nhưng chưa từng mượn sách thuộc 'TL02'.",
       "referenceSql": "SELECT dg.MaDG, dg.HoTen FROM DOCGIA dg WHERE dg.MaDG IN (SELECT pm.MaDG FROM PHIEUMUON pm JOIN CTMUON ct ON pm.MaPM = ct.MaPM JOIN SACH s ON ct.MaSach = s.MaSach WHERE s.MaTL = 'TL01' EXCEPT SELECT pm.MaDG FROM PHIEUMUON pm JOIN CTMUON ct ON pm.MaPM = ct.MaPM JOIN SACH s ON ct.MaSach = s.MaSach WHERE s.MaTL = 'TL02');"
     },
@@ -109,7 +189,10 @@
       "title": "Tổng tiền phạt của từng độc giả đã từng mượn sách",
       "difficulty": "medium",
       "type": "select",
-      "skills": ["JOIN", "GROUP BY"],
+      "skills": [
+        "JOIN",
+        "GROUP BY"
+      ],
       "prompt": "Liệt kê MaDG, HoTen và tổng tiền phạt (TongPhat = SUM(TienPhat)) của các độc giả có tổng tiền phạt > 0.",
       "referenceSql": "SELECT dg.MaDG, dg.HoTen, SUM(ct.TienPhat) AS TongPhat FROM DOCGIA dg JOIN PHIEUMUON pm ON dg.MaDG = pm.MaDG JOIN CTMUON ct ON pm.MaPM = ct.MaPM GROUP BY dg.MaDG, dg.HoTen HAVING SUM(ct.TienPhat) > 0;"
     },
@@ -118,47 +201,72 @@
       "title": "Cập nhật TienPhat = 5.000/ngày trễ (trần 20.000) cho lượt trả trễ",
       "difficulty": "medium",
       "type": "dml",
-      "skills": ["UPDATE", "DATE", "CASE"],
+      "skills": [
+        "UPDATE",
+        "DATE",
+        "CASE"
+      ],
       "prompt": "Cập nhật TienPhat cho các dòng trong CTMUON đã trả sách trễ hạn (NgayTraTT > HanTra) bằng 5.000 đồng × số ngày trễ, nhưng không vượt quá 20.000 đồng.",
       "referenceSql": "UPDATE ct SET ct.TienPhat = CASE WHEN DATEDIFF(DAY, pm.HanTra, ct.NgayTraTT) * 5000 > 20000 THEN 20000 ELSE DATEDIFF(DAY, pm.HanTra, ct.NgayTraTT) * 5000 END FROM CTMUON ct JOIN PHIEUMUON pm ON ct.MaPM = pm.MaPM WHERE ct.NgayTraTT IS NOT NULL AND ct.NgayTraTT > pm.HanTra;",
-      "verifyTables": ["CTMUON"]
+      "verifyTables": [
+        "CTMUON"
+      ]
     },
     {
       "id": "tv-13",
       "title": "Tăng GiaBia 10% (trần 300.000) cho sách được mượn >= 2 lần",
       "difficulty": "medium",
       "type": "dml",
-      "skills": ["UPDATE", "GROUP BY", "CASE"],
+      "skills": [
+        "UPDATE",
+        "GROUP BY",
+        "CASE"
+      ],
       "prompt": "Tăng GiaBia thêm 10% cho các sách được mượn từ 2 lượt trở lên trong CTMUON. GiaBia sau cập nhật không vượt quá 300.000 đồng.",
       "referenceSql": "UPDATE SACH SET GiaBia = CASE WHEN GiaBia * 1.1 > 300000 THEN 300000 ELSE GiaBia * 1.1 END WHERE MaSach IN (SELECT MaSach FROM CTMUON GROUP BY MaSach HAVING COUNT(*) >= 2);",
-      "verifyTables": ["SACH"]
+      "verifyTables": [
+        "SACH"
+      ]
     },
     {
       "id": "tv-14",
       "title": "Xóa sách thể loại Lịch sử chưa từng được mượn",
       "difficulty": "medium",
       "type": "dml",
-      "skills": ["DELETE", "ANTI-JOIN"],
+      "skills": [
+        "DELETE",
+        "ANTI-JOIN"
+      ],
       "prompt": "Xóa khỏi SACH các đầu sách thuộc thể loại N'Lịch sử' mà chưa từng được mượn lần nào trong CTMUON.",
       "referenceSql": "DELETE FROM SACH WHERE MaTL IN (SELECT MaTL FROM THELOAI WHERE TenTL = N'Lịch sử') AND MaSach NOT IN (SELECT MaSach FROM CTMUON);",
-      "verifyTables": ["SACH"]
+      "verifyTables": [
+        "SACH"
+      ]
     },
     {
       "id": "tv-15",
       "title": "Xóa chi tiết mượn đã trả đúng hạn của độc giả Sinh viên",
       "difficulty": "medium",
       "type": "dml",
-      "skills": ["DELETE", "SUBQUERY"],
+      "skills": [
+        "DELETE",
+        "SUBQUERY"
+      ],
       "prompt": "Xóa khỏi CTMUON các dòng đã trả đúng hạn (NgayTraTT IS NOT NULL AND NgayTraTT <= HanTra) thuộc các độc giả có LoaiDG = N'Sinh viên'.",
       "referenceSql": "DELETE ct FROM CTMUON ct JOIN PHIEUMUON pm ON ct.MaPM = pm.MaPM JOIN DOCGIA dg ON pm.MaDG = dg.MaDG WHERE dg.LoaiDG = N'Sinh viên' AND ct.NgayTraTT IS NOT NULL AND ct.NgayTraTT <= pm.HanTra;",
-      "verifyTables": ["CTMUON"]
+      "verifyTables": [
+        "CTMUON"
+      ]
     },
     {
       "id": "tv-16",
       "title": "Sách được mượn nhiều lượt nhất (đồng hạng)",
       "difficulty": "hard",
       "type": "select",
-      "skills": ["TOP-N TIES", "GROUP BY"],
+      "skills": [
+        "TOP-N TIES",
+        "GROUP BY"
+      ],
       "prompt": "Tìm MaSach, TenSach và số lượt mượn (SoLuot) của sách được mượn nhiều lượt nhất (trả về tất cả nếu đồng hạng).",
       "referenceSql": "SELECT TOP (1) WITH TIES s.MaSach, s.TenSach, COUNT(*) AS SoLuot FROM SACH s JOIN CTMUON ct ON s.MaSach = ct.MaSach GROUP BY s.MaSach, s.TenSach ORDER BY COUNT(*) DESC;"
     },
@@ -167,7 +275,10 @@
       "title": "Độc giả mượn nhiều đầu sách khác nhau nhất (đồng hạng)",
       "difficulty": "hard",
       "type": "select",
-      "skills": ["TOP-N TIES", "GROUP BY"],
+      "skills": [
+        "TOP-N TIES",
+        "GROUP BY"
+      ],
       "prompt": "Tìm MaDG, HoTen và số đầu sách khác nhau đã mượn (SoSach) của độc giả mượn nhiều đầu sách khác nhau nhất (xử lý đồng hạng).",
       "referenceSql": "SELECT TOP (1) WITH TIES dg.MaDG, dg.HoTen, COUNT(DISTINCT ct.MaSach) AS SoSach FROM DOCGIA dg JOIN PHIEUMUON pm ON dg.MaDG = pm.MaDG JOIN CTMUON ct ON pm.MaPM = ct.MaPM GROUP BY dg.MaDG, dg.HoTen ORDER BY COUNT(DISTINCT ct.MaSach) DESC;"
     },
@@ -176,7 +287,10 @@
       "title": "Độc giả đã mượn TẤT CẢ sách thể loại Công nghệ thông tin (Phép chia)",
       "difficulty": "hard",
       "type": "select",
-      "skills": ["DIVISION", "SUBQUERY"],
+      "skills": [
+        "DIVISION",
+        "SUBQUERY"
+      ],
       "prompt": "Tìm MaDG, HoTen của các độc giả đã từng mượn TẤT CẢ các đầu sách thuộc thể loại N'Công nghệ thông tin'.",
       "referenceSql": "SELECT dg.MaDG, dg.HoTen FROM DOCGIA dg WHERE NOT EXISTS (SELECT 1 FROM SACH s JOIN THELOAI tl ON s.MaTL = tl.MaTL WHERE tl.TenTL = N'Công nghệ thông tin' AND NOT EXISTS (SELECT 1 FROM PHIEUMUON pm JOIN CTMUON ct ON pm.MaPM = ct.MaPM WHERE pm.MaDG = dg.MaDG AND ct.MaSach = s.MaSach));"
     },
@@ -185,7 +299,10 @@
       "title": "Độc giả đã mượn TẤT CẢ sách thể loại Kinh tế (Phép chia)",
       "difficulty": "hard",
       "type": "select",
-      "skills": ["DIVISION", "SUBQUERY"],
+      "skills": [
+        "DIVISION",
+        "SUBQUERY"
+      ],
       "prompt": "Tìm MaDG, HoTen của các độc giả đã từng mượn TẤT CẢ các đầu sách thuộc thể loại N'Kinh tế'.",
       "referenceSql": "SELECT dg.MaDG, dg.HoTen FROM DOCGIA dg WHERE NOT EXISTS (SELECT 1 FROM SACH s JOIN THELOAI tl ON s.MaTL = tl.MaTL WHERE tl.TenTL = N'Kinh tế' AND NOT EXISTS (SELECT 1 FROM PHIEUMUON pm JOIN CTMUON ct ON pm.MaPM = ct.MaPM WHERE pm.MaDG = dg.MaDG AND ct.MaSach = s.MaSach));"
     },
@@ -194,7 +311,10 @@
       "title": "Sách có giá bìa cao nhất theo từng thể loại (Window Function)",
       "difficulty": "hard",
       "type": "select",
-      "skills": ["WINDOW", "CTE"],
+      "skills": [
+        "WINDOW",
+        "CTE"
+      ],
       "prompt": "Với mỗi thể loại có sách, tìm MaTL, MaSach, TenSach, GiaBia của đầu sách có GiaBia cao nhất trong thể loại đó (xử lý đồng hạng bằng DENSE_RANK).",
       "referenceSql": "WITH R AS (SELECT MaTL, MaSach, TenSach, GiaBia, DENSE_RANK() OVER (PARTITION BY MaTL ORDER BY GiaBia DESC) AS rk FROM SACH) SELECT MaTL, MaSach, TenSach, GiaBia FROM R WHERE rk = 1;"
     },
@@ -203,7 +323,11 @@
       "title": "Trigger kiểm tra HanTra > NgayMuon và thẻ độc giả còn hạn khi lập PHIEUMUON",
       "difficulty": "boss",
       "type": "trigger",
-      "skills": ["TRIGGER", "DATE", "MULTI-ROW"],
+      "skills": [
+        "TRIGGER",
+        "DATE",
+        "MULTI-ROW"
+      ],
       "prompt": "Viết trigger trên PHIEUMUON khi INSERT hoặc UPDATE: kiểm tra HanTra > NgayMuon và NgayMuon <= NgayHetHan của độc giả trong DOCGIA. Nếu vi phạm, in thông báo và ROLLBACK TRANSACTION.",
       "referenceSql": "CREATE TRIGGER trg_CheckPhieuMuon ON PHIEUMUON AFTER INSERT, UPDATE AS BEGIN SET NOCOUNT ON; IF EXISTS (SELECT 1 FROM inserted i JOIN DOCGIA dg ON i.MaDG = dg.MaDG WHERE i.HanTra <= i.NgayMuon OR i.NgayMuon > dg.NgayHetHan) BEGIN PRINT N'Hạn trả không hợp lệ hoặc thẻ độc giả đã hết hạn'; ROLLBACK TRANSACTION; RETURN; END PRINT N'Lập phiếu mượn thành công'; END;",
       "triggerTests": [
@@ -232,7 +356,11 @@
       "title": "Trigger Boss: Mỗi phiếu mượn không được mượn quá 3 đầu sách và NgayTraTT >= NgayMuon",
       "difficulty": "boss",
       "type": "trigger",
-      "skills": ["TRIGGER", "GROUP BY", "MULTI-ROW"],
+      "skills": [
+        "TRIGGER",
+        "GROUP BY",
+        "MULTI-ROW"
+      ],
       "prompt": "Viết trigger trên CTMUON khi INSERT hoặc UPDATE: kiểm tra nếu NgayTraTT IS NOT NULL thì NgayTraTT >= NgayMuon của phiếu mượn, đồng thời tổng số đầu sách trong mỗi phiếu mượn không vượt quá 3 cuốn. Nếu vi phạm, in thông báo và ROLLBACK TRANSACTION.",
       "referenceSql": "CREATE TRIGGER trg_CheckCTMuon ON CTMUON AFTER INSERT, UPDATE AS BEGIN SET NOCOUNT ON; IF EXISTS (SELECT 1 FROM inserted i JOIN PHIEUMUON pm ON i.MaPM = pm.MaPM WHERE i.NgayTraTT IS NOT NULL AND i.NgayTraTT < pm.NgayMuon) OR EXISTS (SELECT ct.MaPM FROM CTMUON ct WHERE ct.MaPM IN (SELECT MaPM FROM inserted) GROUP BY ct.MaPM HAVING COUNT(*) > 3) BEGIN PRINT N'Ngày trả không hợp lệ hoặc phiếu mượn vượt quá 3 đầu sách'; ROLLBACK TRANSACTION; RETURN; END PRINT N'Cập nhật chi tiết mượn thành công'; END;",
       "triggerTests": [
@@ -253,6 +381,344 @@
           "sql": "UPDATE CTMUON SET NgayTraTT = '2026-02-01' WHERE MaPM = 'PM01' AND MaSach = 'S01';",
           "expectRollback": true,
           "verifySql": "SELECT NgayTraTT FROM CTMUON WHERE MaPM = 'PM01' AND MaSach = 'S01';"
+        }
+      ]
+    },
+    {
+      "id": "tv-23",
+      "title": "Sách xuất bản từ 2022 trở về sau có giá bìa >= 190.000đ",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "WHERE",
+        "ORDER BY"
+      ],
+      "prompt": "Liệt kê MaSach, TenSach, NamXB, GiaBia của các cuốn sách xuất bản từ năm 2022 trở về sau và có GiaBia >= 190000. Sắp xếp giảm dần theo GiaBia.",
+      "referenceSql": "SELECT MaSach, TenSach, NamXB, GiaBia FROM SACH WHERE NamXB >= 2022 AND GiaBia >= 190000 ORDER BY GiaBia DESC;",
+      "orderMatters": true
+    },
+    {
+      "id": "tv-24",
+      "title": "Giảng viên chưa từng mượn sách nào",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "ANTI-JOIN",
+        "WHERE"
+      ],
+      "prompt": "Liệt kê MaDG, HoTen của các độc giả có LoaiDG = N'Giảng viên' nhưng chưa từng có phiếu mượn nào.",
+      "referenceSql": "SELECT dg.MaDG, dg.HoTen FROM DOCGIA dg WHERE dg.LoaiDG = N'Giảng viên' AND NOT EXISTS (SELECT 1 FROM PHIEUMUON pm WHERE pm.MaDG = dg.MaDG);"
+    },
+    {
+      "id": "tv-25",
+      "title": "Thống kê lượt đã trả, chưa trả và tổng tiền phạt theo loại độc giả",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "CASE",
+        "GROUP BY",
+        "LEFT JOIN"
+      ],
+      "prompt": "Theo từng LoaiDG, thống kê số lượt đã trả (SoDaTra: NgayTraTT IS NOT NULL), số lượt chưa trả (SoChuaTra: NgayTraTT IS NULL và có CTMUON) và tổng tiền phạt (ISNULL(SUM(ct.TienPhat), 0) AS TongPhat).",
+      "referenceSql": "SELECT dg.LoaiDG, SUM(CASE WHEN ct.MaSach IS NOT NULL AND ct.NgayTraTT IS NOT NULL THEN 1 ELSE 0 END) AS SoDaTra, SUM(CASE WHEN ct.MaSach IS NOT NULL AND ct.NgayTraTT IS NULL THEN 1 ELSE 0 END) AS SoChuaTra, ISNULL(SUM(ct.TienPhat), 0) AS TongPhat FROM DOCGIA dg LEFT JOIN PHIEUMUON pm ON dg.MaDG = pm.MaDG LEFT JOIN CTMUON ct ON pm.MaPM = ct.MaPM GROUP BY dg.LoaiDG;"
+    },
+    {
+      "id": "tv-26",
+      "title": "Sách chưa từng được mượn lần nào",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "ANTI-JOIN",
+        "LEFT JOIN"
+      ],
+      "prompt": "Liệt kê MaSach, TenSach, TenTL của các cuốn sách chưa từng xuất hiện trong bảng CTMUON.",
+      "referenceSql": "SELECT s.MaSach, s.TenSach, tl.TenTL FROM SACH s JOIN THELOAI tl ON s.MaTL = tl.MaTL LEFT JOIN CTMUON ct ON s.MaSach = ct.MaSach WHERE ct.MaSach IS NULL;"
+    },
+    {
+      "id": "tv-27",
+      "title": "Độc giả đã mượn sách cả CNTT lẫn Kinh tế (INTERSECT)",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "SET OPS",
+        "JOIN"
+      ],
+      "prompt": "Tìm MaDG, HoTen của các độc giả đã từng mượn sách thuộc cả thể loại N'Công nghệ thông tin' và thể loại N'Kinh tế'.",
+      "referenceSql": "SELECT dg.MaDG, dg.HoTen FROM DOCGIA dg JOIN PHIEUMUON pm ON dg.MaDG = pm.MaDG JOIN CTMUON ct ON pm.MaPM = ct.MaPM JOIN SACH s ON ct.MaSach = s.MaSach JOIN THELOAI tl ON s.MaTL = tl.MaTL WHERE tl.TenTL = N'Công nghệ thông tin' INTERSECT SELECT dg.MaDG, dg.HoTen FROM DOCGIA dg JOIN PHIEUMUON pm ON dg.MaDG = pm.MaDG JOIN CTMUON ct ON pm.MaPM = ct.MaPM JOIN SACH s ON ct.MaSach = s.MaSach JOIN THELOAI tl ON s.MaTL = tl.MaTL WHERE tl.TenTL = N'Kinh tế';"
+    },
+    {
+      "id": "tv-28",
+      "title": "Sách CNTT chưa từng phát sinh tiền phạt (EXCEPT)",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "SET OPS",
+        "JOIN"
+      ],
+      "prompt": "Liệt kê MaSach, TenSach của các sách thuộc thể loại N'Công nghệ thông tin' nhưng chưa từng bị phạt (TienPhat > 0).",
+      "referenceSql": "SELECT s.MaSach, s.TenSach FROM SACH s JOIN THELOAI tl ON s.MaTL = tl.MaTL WHERE tl.TenTL = N'Công nghệ thông tin' EXCEPT SELECT s.MaSach, s.TenSach FROM SACH s JOIN THELOAI tl ON s.MaTL = tl.MaTL JOIN CTMUON ct ON s.MaSach = ct.MaSach WHERE tl.TenTL = N'Công nghệ thông tin' AND ct.TienPhat > 0;"
+    },
+    {
+      "id": "tv-29",
+      "title": "Sách có giá bìa cao nhất trong mỗi thể loại (Window + CTE)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "WINDOW",
+        "CTE"
+      ],
+      "prompt": "Với mỗi thể loại, tìm cuốn sách có GiaBia cao nhất (lấy tất cả nếu đồng hạng). Trả về TenTL, MaSach, TenSach, GiaBia.",
+      "referenceSql": "WITH XH AS (SELECT tl.TenTL, s.MaSach, s.TenSach, s.GiaBia, DENSE_RANK() OVER (PARTITION BY s.MaTL ORDER BY s.GiaBia DESC) AS rk FROM SACH s JOIN THELOAI tl ON s.MaTL = tl.MaTL) SELECT TenTL, MaSach, TenSach, GiaBia FROM XH WHERE rk = 1;"
+    },
+    {
+      "id": "tv-30",
+      "title": "Độc giả chịu tổng tiền phạt cao nhất (Top-N đồng hạng)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "TOP-N TIES",
+        "GROUP BY",
+        "HAVING"
+      ],
+      "prompt": "Tìm MaDG, HoTen và tổng tiền phạt (TongPhat) của độc giả có tổng tiền phạt cao nhất (chỉ xét độc giả có TongPhat > 0, xử lý đồng hạng).",
+      "referenceSql": "SELECT TOP (1) WITH TIES dg.MaDG, dg.HoTen, SUM(ct.TienPhat) AS TongPhat FROM DOCGIA dg JOIN PHIEUMUON pm ON dg.MaDG = pm.MaDG JOIN CTMUON ct ON pm.MaPM = ct.MaPM GROUP BY dg.MaDG, dg.HoTen HAVING SUM(ct.TienPhat) > 0 ORDER BY TongPhat DESC;"
+    },
+    {
+      "id": "tv-31",
+      "title": "Sách có giá bìa cao hơn trung bình cùng thể loại",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "SUBQUERY",
+        "GROUP BY"
+      ],
+      "prompt": "Liệt kê MaSach, TenSach, MaTL, GiaBia của các cuốn sách có GiaBia lớn hơn giá bìa trung bình của các sách cùng MaTL.",
+      "referenceSql": "SELECT s.MaSach, s.TenSach, s.MaTL, s.GiaBia FROM SACH s WHERE s.GiaBia > (SELECT AVG(s2.GiaBia) FROM SACH s2 WHERE s2.MaTL = s.MaTL);"
+    },
+    {
+      "id": "tv-32",
+      "title": "Tính lại tiền phạt 5.000đ/ngày cho các lượt trả trễ (UPDATE + JOIN)",
+      "difficulty": "hard",
+      "type": "dml",
+      "skills": [
+        "UPDATE",
+        "JOIN",
+        "DATE"
+      ],
+      "prompt": "Cập nhật TienPhat = DATEDIFF(DAY, pm.HanTra, ct.NgayTraTT) * 5000 cho tất cả các dòng trong CTMUON đã trả sách nhưng trễ hạn (ct.NgayTraTT IS NOT NULL AND ct.NgayTraTT > pm.HanTra).",
+      "referenceSql": "UPDATE ct SET ct.TienPhat = DATEDIFF(DAY, pm.HanTra, ct.NgayTraTT) * 5000 FROM CTMUON ct JOIN PHIEUMUON pm ON ct.MaPM = pm.MaPM WHERE ct.NgayTraTT IS NOT NULL AND ct.NgayTraTT > pm.HanTra;",
+      "verifyTables": [
+        "CTMUON"
+      ]
+    },
+    {
+      "id": "tv-33",
+      "title": "Trigger kiểm tra HanTra >= NgayMuon và thẻ độc giả còn hạn",
+      "difficulty": "boss",
+      "type": "trigger",
+      "skills": [
+        "TRIGGER",
+        "MULTI-ROW",
+        "DATE"
+      ],
+      "prompt": "Viết trigger AFTER INSERT, UPDATE trên PHIEUMUON kiểm tra: HanTra >= NgayMuon và NgayMuon <= DOCGIA.NgayHetHan. Nếu vi phạm thì ROLLBACK TRANSACTION.",
+      "referenceSql": "CREATE TRIGGER trg_CheckPhieuMuonHopLe ON PHIEUMUON AFTER INSERT, UPDATE AS BEGIN SET NOCOUNT ON; IF EXISTS (SELECT 1 FROM inserted WHERE HanTra < NgayMuon) BEGIN PRINT N'Hạn trả không được trước ngày mượn'; ROLLBACK TRANSACTION; RETURN; END IF EXISTS (SELECT 1 FROM inserted i JOIN DOCGIA dg ON i.MaDG = dg.MaDG WHERE i.NgayMuon > dg.NgayHetHan) BEGIN PRINT N'Thẻ độc giả đã hết hạn'; ROLLBACK TRANSACTION; RETURN; END END;",
+      "triggerTests": [
+        {
+          "name": "valid_pm",
+          "sql": "INSERT INTO PHIEUMUON VALUES ('PM80', 'DG01', '2026-05-01', '2026-05-15');",
+          "expectRollback": false,
+          "verifySql": "SELECT COUNT(*) FROM PHIEUMUON WHERE MaPM = 'PM80';"
+        },
+        {
+          "name": "invalid_expired_card",
+          "sql": "INSERT INTO PHIEUMUON VALUES ('PM81', 'DG04', '2026-10-05', '2026-10-19');",
+          "expectRollback": true,
+          "verifySql": "SELECT COUNT(*) FROM PHIEUMUON WHERE MaPM = 'PM81';"
+        },
+        {
+          "name": "invalid_hantra_before_ngaymuon",
+          "sql": "INSERT INTO PHIEUMUON VALUES ('PM82', 'DG01', '2026-05-15', '2026-05-10');",
+          "expectRollback": true,
+          "verifySql": "SELECT COUNT(*) FROM PHIEUMUON WHERE MaPM = 'PM82';"
+        }
+      ]
+    },
+    {
+      "id": "tv-34",
+      "title": "Sách có tên chứa từ \"CSDL\" hoặc \"Thuật toán\"",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "WHERE",
+        "STRING"
+      ],
+      "prompt": "Liệt kê MaSach, TenSach, TacGia, GiaBia của các cuốn sách có TenSach chứa N'CSDL' hoặc N'Thuật toán'.",
+      "referenceSql": "SELECT MaSach, TenSach, TacGia, GiaBia FROM SACH WHERE TenSach LIKE N'%CSDL%' OR TenSach LIKE N'%Thuật toán%';"
+    },
+    {
+      "id": "tv-35",
+      "title": "Tổng số bản sách và giá trị sách theo từng thể loại",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "JOIN",
+        "GROUP BY"
+      ],
+      "prompt": "Liệt kê MaTL, TenTL, số đầu sách (SoDauSach), tổng số bản (TongSoBan) và tổng giá trị (SUM(SoBan * GiaBia) AS TongGiaTri) theo từng thể loại.",
+      "referenceSql": "SELECT tl.MaTL, tl.TenTL, COUNT(s.MaSach) AS SoDauSach, SUM(s.SoBan) AS TongSoBan, SUM(s.SoBan * s.GiaBia) AS TongGiaTri FROM THELOAI tl LEFT JOIN SACH s ON tl.MaTL = s.MaTL GROUP BY tl.MaTL, tl.TenTL;"
+    },
+    {
+      "id": "tv-36",
+      "title": "Các lượt mượn hiện vẫn chưa trả sách (NULL)",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "JOIN",
+        "WHERE"
+      ],
+      "prompt": "Liệt kê MaPM, HoTen (độc giả), MaSach, TenSach, NgayMuon, HanTra của các lượt mượn chưa trả sách (NgayTraTT IS NULL).",
+      "referenceSql": "SELECT pm.MaPM, dg.HoTen, s.MaSach, s.TenSach, pm.NgayMuon, pm.HanTra FROM CTMUON ct JOIN PHIEUMUON pm ON ct.MaPM = pm.MaPM JOIN DOCGIA dg ON pm.MaDG = dg.MaDG JOIN SACH s ON ct.MaSach = s.MaSach WHERE ct.NgayTraTT IS NULL;"
+    },
+    {
+      "id": "tv-37",
+      "title": "Thêm cột GhiChu NVARCHAR(200) vào bảng PHIEUMUON",
+      "difficulty": "easy",
+      "type": "ddl",
+      "skills": [
+        "DDL"
+      ],
+      "prompt": "Thêm cột GhiChu kiểu NVARCHAR(200) vào bảng PHIEUMUON.",
+      "referenceSql": "ALTER TABLE PHIEUMUON ADD GhiChu NVARCHAR(200);",
+      "verify": {
+        "table": "PHIEUMUON",
+        "column": "GhiChu",
+        "dataType": "nvarchar"
+      }
+    },
+    {
+      "id": "tv-38",
+      "title": "Độc giả có tất cả lượt mượn đều đã trả và không bị phạt",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "JOIN",
+        "GROUP BY",
+        "HAVING"
+      ],
+      "prompt": "Liệt kê MaDG, HoTen của các độc giả đã từng mượn ít nhất 1 cuốn sách, TẤT CẢ đều đã trả (không có dòng nào NgayTraTT IS NULL) và tổng TienPhat = 0.",
+      "referenceSql": "SELECT dg.MaDG, dg.HoTen FROM DOCGIA dg JOIN PHIEUMUON pm ON dg.MaDG = pm.MaDG JOIN CTMUON ct ON pm.MaPM = ct.MaPM GROUP BY dg.MaDG, dg.HoTen HAVING SUM(CASE WHEN ct.NgayTraTT IS NULL THEN 1 ELSE 0 END) = 0 AND SUM(ct.TienPhat) = 0;"
+    },
+    {
+      "id": "tv-39",
+      "title": "Thể loại sách được mượn nhiều lượt nhất (Top-N đồng hạng)",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "TOP-N TIES",
+        "GROUP BY",
+        "JOIN"
+      ],
+      "prompt": "Tìm MaTL, TenTL và tổng số lượt mượn (SoLuotMuon) của thể loại được mượn nhiều nhất (trả về đầy đủ nếu đồng hạng).",
+      "referenceSql": "SELECT TOP (1) WITH TIES tl.MaTL, tl.TenTL, COUNT(ct.MaSach) AS SoLuotMuon FROM THELOAI tl JOIN SACH s ON tl.MaTL = s.MaTL JOIN CTMUON ct ON s.MaSach = ct.MaSach GROUP BY tl.MaTL, tl.TenTL ORDER BY SoLuotMuon DESC;"
+    },
+    {
+      "id": "tv-40",
+      "title": "Độc giả chưa từng mượn sách thể loại Văn học",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "ANTI-JOIN",
+        "SUBQUERY"
+      ],
+      "prompt": "Liệt kê MaDG, HoTen của các độc giả chưa từng mượn bất kỳ cuốn sách nào thuộc thể loại N'Văn học'.",
+      "referenceSql": "SELECT dg.MaDG, dg.HoTen FROM DOCGIA dg WHERE NOT EXISTS (SELECT 1 FROM PHIEUMUON pm JOIN CTMUON ct ON pm.MaPM = ct.MaPM JOIN SACH s ON ct.MaSach = s.MaSach JOIN THELOAI tl ON s.MaTL = tl.MaTL WHERE pm.MaDG = dg.MaDG AND tl.TenTL = N'Văn học');"
+    },
+    {
+      "id": "tv-41",
+      "title": "Số ngày trễ hạn thực tế của các lượt trả trễ (DATE)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "JOIN",
+        "DATE",
+        "ORDER BY"
+      ],
+      "prompt": "Liệt kê MaPM, HoTen, TenSach, HanTra, NgayTraTT và số ngày trễ (DATEDIFF(DAY, pm.HanTra, ct.NgayTraTT) AS SoNgayTre) của các lượt đã trả trễ (NgayTraTT > HanTra). Sắp xếp giảm dần theo SoNgayTre.",
+      "referenceSql": "SELECT pm.MaPM, dg.HoTen, s.TenSach, pm.HanTra, ct.NgayTraTT, DATEDIFF(DAY, pm.HanTra, ct.NgayTraTT) AS SoNgayTre FROM CTMUON ct JOIN PHIEUMUON pm ON ct.MaPM = pm.MaPM JOIN DOCGIA dg ON pm.MaDG = dg.MaDG JOIN SACH s ON ct.MaSach = s.MaSach WHERE ct.NgayTraTT IS NOT NULL AND ct.NgayTraTT > pm.HanTra ORDER BY SoNgayTre DESC;",
+      "orderMatters": true
+    },
+    {
+      "id": "tv-42",
+      "title": "Phiếu mượn gần nhất của từng độc giả (ROW_NUMBER + CTE)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "WINDOW",
+        "CTE",
+        "DATE"
+      ],
+      "prompt": "Với mỗi độc giả đã từng mượn sách, tìm phiếu mượn gần nhất (NgayMuon mới nhất, nếu trùng lấy MaPM lớn hơn). Trả về MaDG, HoTen, MaPM, NgayMuon, HanTra.",
+      "referenceSql": "WITH XH AS (SELECT dg.MaDG, dg.HoTen, pm.MaPM, pm.NgayMuon, pm.HanTra, ROW_NUMBER() OVER (PARTITION BY dg.MaDG ORDER BY pm.NgayMuon DESC, pm.MaPM DESC) AS rn FROM DOCGIA dg JOIN PHIEUMUON pm ON dg.MaDG = pm.MaDG) SELECT MaDG, HoTen, MaPM, NgayMuon, HanTra FROM XH WHERE rn = 1;"
+    },
+    {
+      "id": "tv-43",
+      "title": "Độc giả đã mượn TẤT CẢ sách thuộc thể loại Kinh tế (Phép chia)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "DIVISION",
+        "SUBQUERY"
+      ],
+      "prompt": "Tìm MaDG, HoTen của các độc giả đã từng mượn TẤT CẢ các đầu sách thuộc thể loại N'Kinh tế'.",
+      "referenceSql": "SELECT dg.MaDG, dg.HoTen FROM DOCGIA dg WHERE NOT EXISTS (SELECT 1 FROM SACH s JOIN THELOAI tl ON s.MaTL = tl.MaTL WHERE tl.TenTL = N'Kinh tế' AND NOT EXISTS (SELECT 1 FROM PHIEUMUON pm JOIN CTMUON ct ON pm.MaPM = ct.MaPM WHERE pm.MaDG = dg.MaDG AND ct.MaSach = s.MaSach));"
+    },
+    {
+      "id": "tv-44",
+      "title": "Gia hạn thêm 7 ngày HanTra cho các phiếu đang có sách chưa trả",
+      "difficulty": "medium",
+      "type": "dml",
+      "skills": [
+        "UPDATE",
+        "DATE",
+        "SUBQUERY"
+      ],
+      "prompt": "Cộng thêm 7 ngày vào HanTra (DATEADD(DAY, 7, HanTra)) cho những phiếu mượn hiện vẫn còn ít nhất 1 cuốn sách chưa trả (NgayTraTT IS NULL).",
+      "referenceSql": "UPDATE PHIEUMUON SET HanTra = DATEADD(DAY, 7, HanTra) WHERE MaPM IN (SELECT MaPM FROM CTMUON WHERE NgayTraTT IS NULL);",
+      "verifyTables": [
+        "PHIEUMUON"
+      ]
+    },
+    {
+      "id": "tv-45",
+      "title": "Trigger kiểm tra NgayTraTT >= NgayMuon và TienPhat >= 0 trên CTMUON",
+      "difficulty": "boss",
+      "type": "trigger",
+      "skills": [
+        "TRIGGER",
+        "MULTI-ROW",
+        "DATE"
+      ],
+      "prompt": "Viết trigger AFTER INSERT, UPDATE trên CTMUON kiểm tra: TienPhat >= 0 và nếu NgayTraTT IS NOT NULL thì NgayTraTT >= PHIEUMUON.NgayMuon. Nếu vi phạm thì ROLLBACK TRANSACTION.",
+      "referenceSql": "CREATE TRIGGER trg_CheckCTMuonHopLe ON CTMUON AFTER INSERT, UPDATE AS BEGIN SET NOCOUNT ON; IF EXISTS (SELECT 1 FROM inserted WHERE TienPhat < 0) BEGIN PRINT N'Tiền phạt không được âm'; ROLLBACK TRANSACTION; RETURN; END IF EXISTS (SELECT 1 FROM inserted i JOIN PHIEUMUON pm ON i.MaPM = pm.MaPM WHERE i.NgayTraTT IS NOT NULL AND i.NgayTraTT < pm.NgayMuon) BEGIN PRINT N'Ngày trả thực tế không được trước ngày mượn'; ROLLBACK TRANSACTION; RETURN; END END;",
+      "triggerTests": [
+        {
+          "name": "valid_return",
+          "sql": "UPDATE CTMUON SET NgayTraTT = '2026-04-02', TienPhat = 0 WHERE MaPM = 'PM02' AND MaSach = 'S04';",
+          "expectRollback": false,
+          "verifySql": "SELECT NgayTraTT FROM CTMUON WHERE MaPM = 'PM02' AND MaSach = 'S04';"
+        },
+        {
+          "name": "invalid_return_before_borrow",
+          "sql": "UPDATE CTMUON SET NgayTraTT = '2026-03-01' WHERE MaPM = 'PM02' AND MaSach = 'S04';",
+          "expectRollback": true,
+          "verifySql": "SELECT NgayTraTT FROM CTMUON WHERE MaPM = 'PM02' AND MaSach = 'S04';"
+        },
+        {
+          "name": "invalid_negative_fine",
+          "sql": "UPDATE CTMUON SET TienPhat = -5000 WHERE MaPM = 'PM01' AND MaSach = 'S01';",
+          "expectRollback": true,
+          "verifySql": "SELECT TienPhat FROM CTMUON WHERE MaPM = 'PM01' AND MaSach = 'S01';"
         }
       ]
     }

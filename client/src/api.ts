@@ -7,6 +7,7 @@ import {
   PreviewResponse,
   RunResponse,
   SubmitResponse,
+  VisualizeResponse,
 } from './types';
 
 async function jsonFetch<T>(url: string, options?: RequestInit): Promise<T> {
@@ -37,6 +38,11 @@ export const api = {
     jsonFetch<PreviewResponse>(`/api/databases/${encodeURIComponent(dbId)}/preview`),
   runSql: (dbId: string, sql: string) =>
     jsonFetch<RunResponse>('/api/run', {
+      method: 'POST',
+      body: JSON.stringify({ dbId, sql }),
+    }),
+  visualizeSql: (dbId: string, sql: string) =>
+    jsonFetch<VisualizeResponse>('/api/visualize', {
       method: 'POST',
       body: JSON.stringify({ dbId, sql }),
     }),

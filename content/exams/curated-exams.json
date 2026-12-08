@@ -118,5 +118,65 @@
     "durationMinutes": 90,
     "description": "Đề thực chiến trên CSDL mới QuanLyThuVien: xử lý NULL (chưa trả sách), tính phạt trễ hạn theo ngày, Trigger giới hạn 3 sách/phiếu và Phép chia thể loại.",
     "questionIds": ["tv-12", "tv-14", "tv-03", "tv-22", "tv-02", "tv-06", "tv-09", "tv-17", "tv-18"]
+  },
+  {
+    "id": "exam-13-tour-mastery",
+    "order": 13,
+    "title": "Đề Thi #13 — Quản lý Tour (Mastery: Set Ops, Window & Trigger)",
+    "dbId": "quanlytour",
+    "level": "Thực chiến Boss",
+    "durationMinutes": 90,
+    "description": "Đề tổng lực mới trên QuanLyTour: phân bố đặc trưng CASE/GROUP BY, INTERSECT/EXCEPT, Top-2 DENSE_RANK theo phương tiện, Phép chia Mua sắm Miền Nam và Trigger thời lượng.",
+    "questionIds": ["tour-29", "tour-31", "tour-32", "tour-33", "tour-34", "tour-35", "tour-36", "tour-37", "tour-38", "tour-39"]
+  },
+  {
+    "id": "exam-14-banhang-mastery",
+    "order": 14,
+    "title": "Đề Thi #14 — Quản lý Bán Hàng (Mastery: Running Total & Trigger)",
+    "dbId": "quanlybanhang",
+    "level": "Thực chiến Boss",
+    "durationMinutes": 90,
+    "description": "Đề chuyên sâu mới trên QuanLyBanHang: doanh thu tích lũy Window OVER, hóa đơn lớn nhất mỗi khách (CTE), INTERSECT/EXCEPT, nâng hạng VIP và Trigger chặn giảm giá > 50%.",
+    "questionIds": ["bh-25", "bh-27", "bh-28", "bh-29", "bh-30", "bh-31", "bh-32", "bh-33", "bh-34", "bh-35"]
+  },
+  {
+    "id": "exam-15-sinhvien-mastery",
+    "order": 15,
+    "title": "Đề Thi #15 — Quản lý Sinh Viên (Mastery: Self-Join & Trigger LanThi)",
+    "dbId": "quanlysinhvien",
+    "level": "Thực chiến Boss",
+    "durationMinutes": 90,
+    "description": "Đề chuyên sâu mới trên QuanLySinhVien: thống kê Nam/Nữ CASE, INTERSECT/EXCEPT, thủ khoa từng môn (Window), Self-Join cải thiện điểm lần 2 và Trigger kiểm tra tuần tự LanThi.",
+    "questionIds": ["sv-25", "sv-27", "sv-28", "sv-29", "sv-30", "sv-31", "sv-32", "sv-33", "sv-34", "sv-35"]
+  },
+  {
+    "id": "exam-16-dean-mastery",
+    "order": 16,
+    "title": "Đề Thi #16 — Quản lý Đề Án (Mastery: Tỷ trọng lương & Phép chia)",
+    "dbId": "quanlydean",
+    "level": "Thực chiến Boss",
+    "durationMinutes": 90,
+    "description": "Đề chuyên sâu mới trên QuanLyDeAn: tỷ trọng quỹ lương phòng ban (Window), Self-Join quản lý nhiều NV nhất, Phép chia đề án TP.HCM và Trigger giới hạn tối đa 3 đề án/NV.",
+    "questionIds": ["da-25", "da-27", "da-28", "da-29", "da-30", "da-31", "da-32", "da-33", "da-34", "da-35"]
+  },
+  {
+    "id": "exam-17-khachsan-mastery",
+    "order": 17,
+    "title": "Đề Thi #17 — Khách Sạn (Mastery: Window, Phép chia & Bảo trì)",
+    "dbId": "tonghop-khachsan",
+    "level": "Thực chiến Boss",
+    "durationMinutes": 90,
+    "description": "Đề tổng hợp mới trên Khách Sạn: thống kê Hoàn tất/Hủy theo hạng TV, INTERSECT/EXCEPT, xếp hạng tiền phòng theo loại phòng, Phép chia dịch vụ Cao cấp và Trigger chặn đặt phòng Bảo trì.",
+    "questionIds": ["ks-25", "ks-27", "ks-28", "ks-29", "ks-30", "ks-31", "ks-32", "ks-33", "ks-34", "ks-35"]
+  },
+  {
+    "id": "exam-18-thuvien-mastery",
+    "order": 18,
+    "title": "Đề Thi #18 — Thư Viện (Mastery: Phạt trễ hạn & Trigger Hết hạn thẻ)",
+    "dbId": "quanlythuvien",
+    "level": "Thực chiến Boss",
+    "durationMinutes": 90,
+    "description": "Đề chuyên sâu mới trên Thư Viện: thống kê đã/chưa trả theo loại độc giả, sách đắt nhất từng thể loại (Window), UPDATE tính phạt 5.000đ/ngày và Trigger kiểm tra thẻ hết hạn.",
+    "questionIds": ["tv-23", "tv-25", "tv-26", "tv-27", "tv-28", "tv-29", "tv-30", "tv-31", "tv-32", "tv-33"]
   }
 ]

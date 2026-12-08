@@ -40,8 +40,52 @@ export interface RunResponse {
   durationMs?: number;
 }
 
+export interface OptimizationFeedback {
+  hasOptimization: boolean;
+  cheerMessage: string | null;
+  tips: string[];
+  suggestedSql: string | null;
+}
+
 export interface SubmitResponse {
   verdict: 'correct' | 'wrong';
+  durationMs?: number;
+  optimization?: OptimizationFeedback;
+}
+
+export interface TraceNode {
+  id: string;
+  lane: 'main' | 'branch';
+  stepNumber: number | null;
+  stage: string;
+  title: string;
+  clause: string;
+  targetNodeId?: string;
+  branchGroup?: string;
+  branchTitle?: string;
+  branchStepNumber?: number | null;
+  isCorrelated?: boolean;
+  delta: number | null;
+  columns: string[];
+  rows: (string | number | null)[][];
+  rowCount: number;
+  truncated?: boolean;
+}
+
+export interface TraceEdge {
+  from: string;
+  to: string;
+  label: string;
+  isBranch?: boolean;
+}
+
+export interface VisualizeResponse {
+  ok: boolean;
+  error?: string;
+  mode?: 'select' | 'dml' | 'other';
+  durationMs?: number;
+  nodes?: TraceNode[];
+  edges?: TraceEdge[];
 }
 
 export interface HealthResponse {

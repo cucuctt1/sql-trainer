@@ -21,6 +21,7 @@ pnpm-debug.log*
 # Temp / cache files
 .vite/
 .cache/
+*.tsbuildinfo
 *.tmp
 *.bak
 sqltrainer_*.sql

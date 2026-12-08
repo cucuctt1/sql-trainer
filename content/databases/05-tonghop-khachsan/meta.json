@@ -421,6 +421,341 @@
       ],
       "prompt": "Liệt kê MaKH, HoTen của các khách hàng có ít nhất một đơn N'Hoàn tất' và TẤT CẢ các phòng họ từng ở (trên các đơn Hoàn tất) đều nằm ở tầng >= 2.",
       "referenceSql": "SELECT kh.MaKH, kh.HoTen FROM KHACHHANG kh WHERE EXISTS (SELECT 1 FROM DATPHONG dp WHERE dp.MaKH = kh.MaKH AND dp.TrangThai = N'Hoàn tất') AND NOT EXISTS (SELECT 1 FROM DATPHONG dp JOIN PHONG p ON dp.MaPhong = p.MaPhong WHERE dp.MaKH = kh.MaKH AND dp.TrangThai = N'Hoàn tất' AND p.Tang < 2);"
+    },
+    {
+      "id": "ks-25",
+      "title": "Phòng sẵn sàng ở tầng 2 hoặc 3 kèm thông tin loại phòng",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "JOIN",
+        "WHERE"
+      ],
+      "prompt": "Liệt kê MaPhong, Tang, TenLP, DonGia của các phòng có TrangThai = N'Sẵn sàng' ở tầng 2 hoặc tầng 3.",
+      "referenceSql": "SELECT p.MaPhong, p.Tang, lp.TenLP, lp.DonGia FROM PHONG p JOIN LOAIPHONG lp ON p.MaLP = lp.MaLP WHERE p.TrangThai = N'Sẵn sàng' AND p.Tang IN (2, 3);"
+    },
+    {
+      "id": "ks-26",
+      "title": "Dịch vụ Cao cấp có đơn giá từ 400.000đ trở lên",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "WHERE",
+        "ORDER BY"
+      ],
+      "prompt": "Liệt kê MaDV, TenDV, DonGiaDV của các dịch vụ thuộc nhóm N'Cao cấp' có DonGiaDV >= 400000. Sắp xếp giảm dần theo DonGiaDV.",
+      "referenceSql": "SELECT MaDV, TenDV, DonGiaDV FROM DICHVU WHERE NhomDV = N'Cao cấp' AND DonGiaDV >= 400000 ORDER BY DonGiaDV DESC;",
+      "orderMatters": true
+    },
+    {
+      "id": "ks-27",
+      "title": "Thống kê đơn Hoàn tất và Đã hủy theo hạng thành viên",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "CASE",
+        "GROUP BY",
+        "LEFT JOIN"
+      ],
+      "prompt": "Với mỗi HangTV của khách hàng, thống kê số đơn N'Hoàn tất' (SoDonHoanTat), số đơn N'Đã hủy' (SoDonHuy) và tổng số đơn (TongDon).",
+      "referenceSql": "SELECT kh.HangTV, SUM(CASE WHEN dp.TrangThai = N'Hoàn tất' THEN 1 ELSE 0 END) AS SoDonHoanTat, SUM(CASE WHEN dp.TrangThai = N'Đã hủy' THEN 1 ELSE 0 END) AS SoDonHuy, COUNT(dp.MaDP) AS TongDon FROM KHACHHANG kh LEFT JOIN DATPHONG dp ON kh.MaKH = dp.MaKH GROUP BY kh.HangTV;"
+    },
+    {
+      "id": "ks-28",
+      "title": "Phòng chưa từng được đặt lần nào",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "ANTI-JOIN",
+        "LEFT JOIN"
+      ],
+      "prompt": "Liệt kê MaPhong, Tang, TrangThai của các phòng chưa từng xuất hiện trong bảng DATPHONG.",
+      "referenceSql": "SELECT p.MaPhong, p.Tang, p.TrangThai FROM PHONG p LEFT JOIN DATPHONG dp ON p.MaPhong = dp.MaPhong WHERE dp.MaPhong IS NULL;"
+    },
+    {
+      "id": "ks-29",
+      "title": "Khách hàng từng ở cả loại phòng Deluxe và Suite (INTERSECT)",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "SET OPS",
+        "JOIN"
+      ],
+      "prompt": "Tìm MaKH, HoTen của các khách hàng đã có đơn đặt (không phân biệt trạng thái) ở cả loại phòng N'Deluxe' lẫn N'Suite'.",
+      "referenceSql": "SELECT kh.MaKH, kh.HoTen FROM KHACHHANG kh JOIN DATPHONG dp ON kh.MaKH = dp.MaKH JOIN PHONG p ON dp.MaPhong = p.MaPhong JOIN LOAIPHONG lp ON p.MaLP = lp.MaLP WHERE lp.TenLP = N'Deluxe' INTERSECT SELECT kh.MaKH, kh.HoTen FROM KHACHHANG kh JOIN DATPHONG dp ON kh.MaKH = dp.MaKH JOIN PHONG p ON dp.MaPhong = p.MaPhong JOIN LOAIPHONG lp ON p.MaLP = lp.MaLP WHERE lp.TenLP = N'Suite';"
+    },
+    {
+      "id": "ks-30",
+      "title": "Dịch vụ Cao cấp mà khách KH03 chưa từng sử dụng (EXCEPT)",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "SET OPS",
+        "JOIN"
+      ],
+      "prompt": "Liệt kê MaDV, TenDV của các dịch vụ thuộc nhóm N'Cao cấp' mà khách hàng 'KH03' chưa từng sử dụng trong bất kỳ đơn đặt phòng nào.",
+      "referenceSql": "SELECT MaDV, TenDV FROM DICHVU WHERE NhomDV = N'Cao cấp' EXCEPT SELECT dv.MaDV, dv.TenDV FROM DICHVU dv JOIN SUDUNGDV sd ON dv.MaDV = sd.MaDV JOIN DATPHONG dp ON sd.MaDP = dp.MaDP WHERE dp.MaKH = 'KH03' AND dv.NhomDV = N'Cao cấp';"
+    },
+    {
+      "id": "ks-31",
+      "title": "Xếp hạng tiền phòng các đơn Hoàn tất trong từng loại phòng (Window)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "WINDOW",
+        "DATE",
+        "JOIN"
+      ],
+      "prompt": "Với các đơn DATPHONG có TrangThai = N'Hoàn tất', tính TienPhong = DATEDIFF(DAY, NgayNhan, NgayTra) * DonGia và xếp hạng giảm dần theo từng loại phòng (TenLP) bằng DENSE_RANK() AS Hang. Trả về TenLP, MaDP, TienPhong, Hang.",
+      "referenceSql": "SELECT lp.TenLP, dp.MaDP, DATEDIFF(DAY, dp.NgayNhan, dp.NgayTra) * lp.DonGia AS TienPhong, DENSE_RANK() OVER (PARTITION BY lp.TenLP ORDER BY DATEDIFF(DAY, dp.NgayNhan, dp.NgayTra) * lp.DonGia DESC) AS Hang FROM DATPHONG dp JOIN PHONG p ON dp.MaPhong = p.MaPhong JOIN LOAIPHONG lp ON p.MaLP = lp.MaLP WHERE dp.TrangThai = N'Hoàn tất';"
+    },
+    {
+      "id": "ks-32",
+      "title": "Tháng có tổng số đêm lưu trú Hoàn tất cao nhất",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "TOP-N TIES",
+        "DATE",
+        "GROUP BY"
+      ],
+      "prompt": "Tìm Thang (MONTH(NgayNhan)) và tổng số đêm lưu trú (TongSoDem = SUM(DATEDIFF(DAY, NgayNhan, NgayTra))) của tháng có tổng số đêm cao nhất (chỉ tính đơn N'Hoàn tất', xử lý đồng hạng).",
+      "referenceSql": "SELECT TOP (1) WITH TIES MONTH(NgayNhan) AS Thang, SUM(DATEDIFF(DAY, NgayNhan, NgayTra)) AS TongSoDem FROM DATPHONG WHERE TrangThai = N'Hoàn tất' GROUP BY MONTH(NgayNhan) ORDER BY TongSoDem DESC;"
+    },
+    {
+      "id": "ks-33",
+      "title": "Đơn đặt phòng Hoàn tất dùng TẤT CẢ dịch vụ Cao cấp (Phép chia)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "DIVISION",
+        "SUBQUERY"
+      ],
+      "prompt": "Tìm MaDP, MaKH của các đơn đặt phòng có TrangThai = N'Hoàn tất' đã sử dụng TẤT CẢ các dịch vụ thuộc nhóm N'Cao cấp'.",
+      "referenceSql": "SELECT dp.MaDP, dp.MaKH FROM DATPHONG dp WHERE dp.TrangThai = N'Hoàn tất' AND NOT EXISTS (SELECT 1 FROM DICHVU dv WHERE dv.NhomDV = N'Cao cấp' AND NOT EXISTS (SELECT 1 FROM SUDUNGDV sd WHERE sd.MaDP = dp.MaDP AND sd.MaDV = dv.MaDV));"
+    },
+    {
+      "id": "ks-34",
+      "title": "Nâng hạng Platinum cho khách có tổng số đêm Hoàn tất >= 5",
+      "difficulty": "hard",
+      "type": "dml",
+      "skills": [
+        "UPDATE",
+        "DATE",
+        "GROUP BY"
+      ],
+      "prompt": "Cập nhật HangTV = N'Platinum' cho những khách hàng có tổng số đêm lưu trú của các đơn N'Hoàn tất' từ 5 đêm trở lên.",
+      "referenceSql": "UPDATE KHACHHANG SET HangTV = N'Platinum' WHERE MaKH IN (SELECT MaKH FROM DATPHONG WHERE TrangThai = N'Hoàn tất' GROUP BY MaKH HAVING SUM(DATEDIFF(DAY, NgayNhan, NgayTra)) >= 5);",
+      "verifyTables": [
+        "KHACHHANG"
+      ],
+      "hiddenSeedSql": "INSERT INTO DATPHONG VALUES ('DP99', 'KH01', 'P101', '2026-06-01', '2026-06-04', 2, N'Hoàn tất');"
+    },
+    {
+      "id": "ks-35",
+      "title": "Trigger chặn NgayTra <= NgayNhan và chặn đặt phòng đang Bảo trì",
+      "difficulty": "boss",
+      "type": "trigger",
+      "skills": [
+        "TRIGGER",
+        "MULTI-ROW"
+      ],
+      "prompt": "Viết trigger AFTER INSERT, UPDATE trên DATPHONG kiểm tra: NgayTra phải > NgayNhan và phòng được đặt không được ở trạng thái N'Bảo trì' (bảng PHONG). Nếu vi phạm thì ROLLBACK TRANSACTION.",
+      "referenceSql": "CREATE TRIGGER trg_CheckDatPhongBaoTri ON DATPHONG AFTER INSERT, UPDATE AS BEGIN SET NOCOUNT ON; IF EXISTS (SELECT 1 FROM inserted WHERE NgayTra <= NgayNhan) BEGIN PRINT N'Ngày trả phải sau ngày nhận'; ROLLBACK TRANSACTION; RETURN; END IF EXISTS (SELECT 1 FROM inserted i JOIN PHONG p ON i.MaPhong = p.MaPhong WHERE p.TrangThai = N'Bảo trì') BEGIN PRINT N'Không thể đặt phòng đang bảo trì'; ROLLBACK TRANSACTION; RETURN; END END;",
+      "triggerTests": [
+        {
+          "name": "valid_booking",
+          "sql": "INSERT INTO DATPHONG VALUES ('DP80', 'KH05', 'P101', '2026-06-10', '2026-06-12', 2, N'Hoàn tất');",
+          "expectRollback": false,
+          "verifySql": "SELECT COUNT(*) FROM DATPHONG WHERE MaDP = 'DP80';"
+        },
+        {
+          "name": "invalid_baotri",
+          "sql": "INSERT INTO DATPHONG VALUES ('DP81', 'KH05', 'P202', '2026-06-10', '2026-06-12', 2, N'Hoàn tất');",
+          "expectRollback": true,
+          "verifySql": "SELECT COUNT(*) FROM DATPHONG WHERE MaDP = 'DP81';"
+        },
+        {
+          "name": "invalid_dates",
+          "sql": "INSERT INTO DATPHONG VALUES ('DP82', 'KH05', 'P101', '2026-06-15', '2026-06-15', 2, N'Hoàn tất');",
+          "expectRollback": true,
+          "verifySql": "SELECT COUNT(*) FROM DATPHONG WHERE MaDP = 'DP82';"
+        }
+      ]
+    },
+    {
+      "id": "ks-36",
+      "title": "Khách hàng nước ngoài (không phải Việt Nam)",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "WHERE"
+      ],
+      "prompt": "Liệt kê MaKH, HoTen, QuocTich, HangTV của các khách hàng có QuocTich <> N'Việt Nam'.",
+      "referenceSql": "SELECT MaKH, HoTen, QuocTich, HangTV FROM KHACHHANG WHERE QuocTich <> N'Việt Nam';"
+    },
+    {
+      "id": "ks-37",
+      "title": "Số đêm lưu trú và tiền phòng của từng đơn Hoàn tất",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "JOIN",
+        "DATE",
+        "WHERE"
+      ],
+      "prompt": "Với các đơn DATPHONG có TrangThai = N'Hoàn tất', liệt kê MaDP, MaKH, MaPhong, SoDem (DATEDIFF(DAY, NgayNhan, NgayTra)) và TienPhong (SoDem * DonGia).",
+      "referenceSql": "SELECT dp.MaDP, dp.MaKH, dp.MaPhong, DATEDIFF(DAY, dp.NgayNhan, dp.NgayTra) AS SoDem, DATEDIFF(DAY, dp.NgayNhan, dp.NgayTra) * lp.DonGia AS TienPhong FROM DATPHONG dp JOIN PHONG p ON dp.MaPhong = p.MaPhong JOIN LOAIPHONG lp ON p.MaLP = lp.MaLP WHERE dp.TrangThai = N'Hoàn tất';"
+    },
+    {
+      "id": "ks-38",
+      "title": "Khách hàng chưa từng đặt phòng lần nào",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "ANTI-JOIN",
+        "LEFT JOIN"
+      ],
+      "prompt": "Liệt kê MaKH, HoTen, HangTV của các khách hàng chưa có bất kỳ đơn đặt phòng nào trong DATPHONG.",
+      "referenceSql": "SELECT kh.MaKH, kh.HoTen, kh.HangTV FROM KHACHHANG kh LEFT JOIN DATPHONG dp ON kh.MaKH = dp.MaKH WHERE dp.MaKH IS NULL;"
+    },
+    {
+      "id": "ks-39",
+      "title": "Thêm cột GhiChu NVARCHAR(200) vào bảng DATPHONG",
+      "difficulty": "easy",
+      "type": "ddl",
+      "skills": [
+        "DDL"
+      ],
+      "prompt": "Thêm cột GhiChu kiểu NVARCHAR(200) vào bảng DATPHONG.",
+      "referenceSql": "ALTER TABLE DATPHONG ADD GhiChu NVARCHAR(200);",
+      "verify": {
+        "table": "DATPHONG",
+        "column": "GhiChu",
+        "dataType": "nvarchar"
+      }
+    },
+    {
+      "id": "ks-40",
+      "title": "Tổng tiền dịch vụ của từng đơn đặt phòng (kể cả đơn không dùng DV)",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "LEFT JOIN",
+        "GROUP BY"
+      ],
+      "prompt": "Liệt kê MaDP, MaKH, TrangThai và tổng tiền dịch vụ (ISNULL(SUM(sd.SoLuong * dv.DonGiaDV), 0) AS TienDV) của TẤT CẢ các đơn đặt phòng.",
+      "referenceSql": "SELECT dp.MaDP, dp.MaKH, dp.TrangThai, ISNULL(SUM(sd.SoLuong * dv.DonGiaDV), 0) AS TienDV FROM DATPHONG dp LEFT JOIN SUDUNGDV sd ON dp.MaDP = sd.MaDP LEFT JOIN DICHVU dv ON sd.MaDV = dv.MaDV GROUP BY dp.MaDP, dp.MaKH, dp.TrangThai;"
+    },
+    {
+      "id": "ks-41",
+      "title": "Dịch vụ mang lại tổng doanh thu cao nhất (Top-N đồng hạng)",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "TOP-N TIES",
+        "GROUP BY",
+        "JOIN"
+      ],
+      "prompt": "Tìm MaDV, TenDV và tổng doanh thu dịch vụ (SUM(sd.SoLuong * dv.DonGiaDV) AS DoanhThuDV) của dịch vụ có doanh thu cao nhất (trả về đầy đủ nếu đồng hạng).",
+      "referenceSql": "SELECT TOP (1) WITH TIES dv.MaDV, dv.TenDV, SUM(sd.SoLuong * dv.DonGiaDV) AS DoanhThuDV FROM DICHVU dv JOIN SUDUNGDV sd ON dv.MaDV = sd.MaDV GROUP BY dv.MaDV, dv.TenDV ORDER BY DoanhThuDV DESC;"
+    },
+    {
+      "id": "ks-42",
+      "title": "Đơn đặt phòng Hoàn tất không sử dụng bất kỳ dịch vụ Cao cấp nào",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "ANTI-JOIN",
+        "SUBQUERY"
+      ],
+      "prompt": "Liệt kê MaDP, MaKH, MaPhong của các đơn N'Hoàn tất' KHÔNG sử dụng bất kỳ dịch vụ nào thuộc nhóm N'Cao cấp'.",
+      "referenceSql": "SELECT dp.MaDP, dp.MaKH, dp.MaPhong FROM DATPHONG dp WHERE dp.TrangThai = N'Hoàn tất' AND NOT EXISTS (SELECT 1 FROM SUDUNGDV sd JOIN DICHVU dv ON sd.MaDV = dv.MaDV WHERE sd.MaDP = dp.MaDP AND dv.NhomDV = N'Cao cấp');"
+    },
+    {
+      "id": "ks-43",
+      "title": "Tổng doanh thu thực thu (Tiền phòng + Tiền DV) theo từng khách hàng (Multi-CTE)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "CTE",
+        "GROUP BY",
+        "LEFT JOIN"
+      ],
+      "prompt": "Tính tổng doanh thu (TongChiTieu = TienPhong + TienDV) từ các đơn N'Hoàn tất' của từng khách hàng đã hoàn tất ít nhất 1 đơn. Trả về MaKH, HoTen, TongChiTieu. (Lưu ý tránh nhân bản tiền phòng khi JOIN SUDUNGDV).",
+      "referenceSql": "WITH TienPhongKH AS (SELECT dp.MaKH, SUM(DATEDIFF(DAY, dp.NgayNhan, dp.NgayTra) * lp.DonGia) AS TienPhong FROM DATPHONG dp JOIN PHONG p ON dp.MaPhong = p.MaPhong JOIN LOAIPHONG lp ON p.MaLP = lp.MaLP WHERE dp.TrangThai = N'Hoàn tất' GROUP BY dp.MaKH), TienDVKH AS (SELECT dp.MaKH, SUM(sd.SoLuong * dv.DonGiaDV) AS TienDV FROM DATPHONG dp JOIN SUDUNGDV sd ON dp.MaDP = sd.MaDP JOIN DICHVU dv ON sd.MaDV = dv.MaDV WHERE dp.TrangThai = N'Hoàn tất' GROUP BY dp.MaKH) SELECT kh.MaKH, kh.HoTen, (ph.TienPhong + ISNULL(dv.TienDV, 0)) AS TongChiTieu FROM TienPhongKH ph JOIN KHACHHANG kh ON ph.MaKH = kh.MaKH LEFT JOIN TienDVKH dv ON ph.MaKH = dv.MaKH;"
+    },
+    {
+      "id": "ks-44",
+      "title": "Phòng mang lại tổng tiền phòng cao nhất ở mỗi tầng (Window + CTE)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "WINDOW",
+        "CTE",
+        "DATE"
+      ],
+      "prompt": "Chỉ xét đơn N'Hoàn tất', tìm phòng có tổng tiền phòng cao nhất trên từng tầng (đồng hạng lấy tất cả). Trả về Tang, MaPhong, TongTienPhong.",
+      "referenceSql": "WITH DT AS (SELECT p.Tang, p.MaPhong, SUM(DATEDIFF(DAY, dp.NgayNhan, dp.NgayTra) * lp.DonGia) AS TongTienPhong, DENSE_RANK() OVER (PARTITION BY p.Tang ORDER BY SUM(DATEDIFF(DAY, dp.NgayNhan, dp.NgayTra) * lp.DonGia) DESC) AS rk FROM DATPHONG dp JOIN PHONG p ON dp.MaPhong = p.MaPhong JOIN LOAIPHONG lp ON p.MaLP = lp.MaLP WHERE dp.TrangThai = N'Hoàn tất' GROUP BY p.Tang, p.MaPhong) SELECT Tang, MaPhong, TongTienPhong FROM DT WHERE rk = 1;"
+    },
+    {
+      "id": "ks-45",
+      "title": "Tỷ lệ phần trăm đóng góp doanh thu dịch vụ của từng nhóm dịch vụ (Window)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "WINDOW",
+        "GROUP BY"
+      ],
+      "prompt": "Tính tổng doanh thu (DoanhThuNhom) và tỷ lệ phần trăm đóng góp (CAST(ROUND(SUM(sd.SoLuong * dv.DonGiaDV) * 100.0 / SUM(SUM(sd.SoLuong * dv.DonGiaDV)) OVER (), 2) AS DECIMAL(5,2)) AS TyLePhanTram) của từng NhomDV.",
+      "referenceSql": "SELECT dv.NhomDV, SUM(sd.SoLuong * dv.DonGiaDV) AS DoanhThuNhom, CAST(ROUND(SUM(sd.SoLuong * dv.DonGiaDV) * 100.0 / SUM(SUM(sd.SoLuong * dv.DonGiaDV)) OVER (), 2) AS DECIMAL(5,2)) AS TyLePhanTram FROM DICHVU dv JOIN SUDUNGDV sd ON dv.MaDV = sd.MaDV GROUP BY dv.NhomDV;"
+    },
+    {
+      "id": "ks-46",
+      "title": "Xóa các đơn đặt phòng Đã hủy không có sử dụng dịch vụ",
+      "difficulty": "medium",
+      "type": "dml",
+      "skills": [
+        "DELETE",
+        "ANTI-JOIN"
+      ],
+      "prompt": "Xóa khỏi DATPHONG các đơn có TrangThai = N'Đã hủy' và không có dòng nào trong SUDUNGDV.",
+      "referenceSql": "DELETE FROM DATPHONG WHERE TrangThai = N'Đã hủy' AND MaDP NOT IN (SELECT MaDP FROM SUDUNGDV);",
+      "verifyTables": [
+        "DATPHONG"
+      ]
+    },
+    {
+      "id": "ks-47",
+      "title": "Trigger chặn ghi nhận SUDUNGDV cho đơn Đã hủy hoặc SoLuong <= 0",
+      "difficulty": "boss",
+      "type": "trigger",
+      "skills": [
+        "TRIGGER",
+        "MULTI-ROW"
+      ],
+      "prompt": "Viết trigger AFTER INSERT, UPDATE trên SUDUNGDV kiểm tra: SoLuong > 0 và đơn đặt phòng tương ứng không được có TrangThai = N'Đã hủy'. Nếu vi phạm thì ROLLBACK TRANSACTION.",
+      "referenceSql": "CREATE TRIGGER trg_CheckSuDungDVHopLe ON SUDUNGDV AFTER INSERT, UPDATE AS BEGIN SET NOCOUNT ON; IF EXISTS (SELECT 1 FROM inserted WHERE SoLuong <= 0) BEGIN PRINT N'Số lượng dịch vụ phải > 0'; ROLLBACK TRANSACTION; RETURN; END IF EXISTS (SELECT 1 FROM inserted i JOIN DATPHONG dp ON i.MaDP = dp.MaDP WHERE dp.TrangThai = N'Đã hủy') BEGIN PRINT N'Không thể thêm dịch vụ cho đơn đã hủy'; ROLLBACK TRANSACTION; RETURN; END END;",
+      "triggerTests": [
+        {
+          "name": "valid_dv",
+          "sql": "INSERT INTO SUDUNGDV VALUES ('DP04', 'DV04', 2);",
+          "expectRollback": false,
+          "verifySql": "SELECT COUNT(*) FROM SUDUNGDV WHERE MaDP = 'DP04' AND MaDV = 'DV04';"
+        },
+        {
+          "name": "invalid_canceled_dp",
+          "sql": "INSERT INTO SUDUNGDV VALUES ('DP05', 'DV03', 1);",
+          "expectRollback": true,
+          "verifySql": "SELECT COUNT(*) FROM SUDUNGDV WHERE MaDP = 'DP05';"
+        },
+        {
+          "name": "invalid_zero_qty",
+          "sql": "INSERT INTO SUDUNGDV VALUES ('DP06', 'DV03', 0);",
+          "expectRollback": true,
+          "verifySql": "SELECT COUNT(*) FROM SUDUNGDV WHERE MaDP = 'DP06' AND MaDV = 'DV03';"
+        }
+      ]
     }
   ]
 }

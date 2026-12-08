@@ -13,7 +13,9 @@ const {
   sanitizeExamMetaForClient,
 } = require('./contentLoader');
 const { getHealth, runUserSql, runSequenceInSandbox } = require('./db/mssqlRunner');
-const { gradeSubmission } = require('./grader');
+const { gradeSubmission, clearGraderCache } = require('./grader');
+const { analyzeOptimization } = require('./optimizer');
+const { traceQueryExecution } = require('./visualizer');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -35,6 +37,7 @@ app.get('/api/databases', (req, res) => {
 
 // Reload content packs & exam bank dynamically (for scaling up DBs/questions/exams without restart)
 app.post('/api/reload', (req, res) => {
+  clearGraderCache();
   const dbs = loadAllDatabases(true).map(sanitizeDatabaseForClient);
   const exams = loadAllExams(true).map(sanitizeExamMetaForClient);
   res.json({ ok: true, count: dbs.length, examCount: exams.length, databases: dbs, exams });
@@ -76,7 +79,7 @@ app.get('/api/databases/:dbId/preview', async (req, res) => {
 
   const tableNames = (db.tables || []).map((t) => t.name);
   const queries = tableNames.map((t) => `SELECT * FROM [${t}];`);
-  const seq = await runSequenceInSandbox(db.schemaSql, queries);
+  const seq = await runSequenceInSandbox(db.schemaSql, queries, '', true);
   if (!seq.ok) {
     return res.status(500).json({ error: seq.error || 'Lỗi tải dữ liệu mẫu.' });
   }
@@ -104,7 +107,17 @@ app.post('/api/run', async (req, res) => {
   });
 });
 
-// Strict Submit (ONLY returns verdict: 'correct' | 'wrong')
+// Sequential Execution Graph Visualizer (steps + action branches with holding data)
+app.post('/api/visualize', async (req, res) => {
+  const { dbId, sql } = req.body || {};
+  const db = getDatabaseById(dbId);
+  if (!db) return res.status(404).json({ ok: false, error: 'Không tìm thấy cơ sở dữ liệu.' });
+
+  const trace = await traceQueryExecution(db, sql || '');
+  res.json(trace);
+});
+
+// Strict Submit (WRONG returns ONLY { verdict: 'wrong' }; CORRECT also returns optional optimization coach / cheering message)
 app.post('/api/submit', async (req, res) => {
   const { dbId, questionId, sql } = req.body || {};
   const found = getQuestionById(dbId, questionId);
@@ -112,8 +125,18 @@ app.post('/api/submit', async (req, res) => {
     return res.status(404).json({ verdict: 'wrong' });
   }
 
+  const t0 = Date.now();
   const { correct } = await gradeSubmission(found.db, found.question, sql || '');
-  res.json({ verdict: correct ? 'correct' : 'wrong' });
+  if (!correct) {
+    return res.json({ verdict: 'wrong', durationMs: Date.now() - t0 });
+  }
+
+  const optimization = analyzeOptimization(sql || '', found.question);
+  res.json({
+    verdict: 'correct',
+    durationMs: Date.now() - t0,
+    optimization,
+  });
 });
 
 // Generate a balanced timed mock exam (mirrors midterm structure: 1 UPDATE + 1 DELETE + 1 DDL + 1 TRIGGER + 5 SELECTs)

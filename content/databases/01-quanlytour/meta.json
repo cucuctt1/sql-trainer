@@ -477,6 +477,338 @@
           "verifySql": "SELECT MaTour, GiaNhom FROM TOUR WHERE MaTour IN ('T001', 'T002') ORDER BY MaTour;"
         }
       ]
+    },
+    {
+      "id": "tour-29",
+      "title": "Tour có mức giảm giá nhóm từ 600.000đ trở lên",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "WHERE",
+        "ORDER BY"
+      ],
+      "prompt": "Liệt kê MaTour, TenTour, GiaLe, GiaNhom và mức chênh lệch (GiaLe - GiaNhom AS ChenhLech) của các tour có mức chênh lệch từ 600.000 đồng trở lên. Sắp xếp giảm dần theo ChenhLech.",
+      "referenceSql": "SELECT MaTour, TenTour, GiaLe, GiaNhom, (GiaLe - GiaNhom) AS ChenhLech FROM TOUR WHERE (GiaLe - GiaNhom) >= 600000 ORDER BY ChenhLech DESC;",
+      "orderMatters": true
+    },
+    {
+      "id": "tour-30",
+      "title": "Điểm Tắm biển ở Miền Trung hoặc Miền Nam",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "JOIN",
+        "WHERE"
+      ],
+      "prompt": "Liệt kê MaDDL, TenDDL, TenTTP, Mien của các điểm du lịch có đặc trưng N'Tắm biển' thuộc N'Miền Trung' hoặc N'Miền Nam'.",
+      "referenceSql": "SELECT d.MaDDL, d.TenDDL, tp.TenTTP, tp.Mien FROM DIEMDL d JOIN TINHTP tp ON d.MaTTP = tp.MaTTP WHERE d.Dactrung = N'Tắm biển' AND tp.Mien IN (N'Miền Trung', N'Miền Nam');"
+    },
+    {
+      "id": "tour-31",
+      "title": "Phân bố loại hình đặc trưng theo từng tour (CASE + GROUP BY)",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "CASE",
+        "GROUP BY",
+        "JOIN"
+      ],
+      "prompt": "Thống kê theo từng tour: MaTour, TenTour, số điểm N'Mua sắm' (SoMuaSam), số điểm N'Tắm biển' (SoTamBien), số điểm N'Leo núi' (SoLeoNui).",
+      "referenceSql": "SELECT t.MaTour, t.TenTour, SUM(CASE WHEN d.Dactrung = N'Mua sắm' THEN 1 ELSE 0 END) AS SoMuaSam, SUM(CASE WHEN d.Dactrung = N'Tắm biển' THEN 1 ELSE 0 END) AS SoTamBien, SUM(CASE WHEN d.Dactrung = N'Leo núi' THEN 1 ELSE 0 END) AS SoLeoNui FROM TOUR t LEFT JOIN CHITIET ct ON t.MaTour = ct.MaTour LEFT JOIN DIEMDL d ON ct.MaDDL = d.MaDDL GROUP BY t.MaTour, t.TenTour;"
+    },
+    {
+      "id": "tour-32",
+      "title": "Tỉnh/TP chưa có tour nào đi qua",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "ANTI-JOIN",
+        "SUBQUERY"
+      ],
+      "prompt": "Liệt kê MaTTP, TenTTP, Mien của các tỉnh/thành phố chưa có bất kỳ tour nào ghé thăm (kể cả tỉnh chưa có điểm du lịch).",
+      "referenceSql": "SELECT tp.MaTTP, tp.TenTTP, tp.Mien FROM TINHTP tp WHERE NOT EXISTS (SELECT 1 FROM DIEMDL d JOIN CHITIET ct ON d.MaDDL = ct.MaDDL WHERE d.MaTTP = tp.MaTTP);"
+    },
+    {
+      "id": "tour-33",
+      "title": "Tỉnh/TP có cả điểm Mua sắm lẫn Tắm biển (INTERSECT)",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "SET OPS",
+        "JOIN"
+      ],
+      "prompt": "Tìm MaTTP, TenTTP của các tỉnh/thành phố vừa có điểm du lịch đặc trưng N'Mua sắm' vừa có điểm du lịch đặc trưng N'Tắm biển'.",
+      "referenceSql": "SELECT tp.MaTTP, tp.TenTTP FROM TINHTP tp JOIN DIEMDL d ON tp.MaTTP = d.MaTTP WHERE d.Dactrung = N'Mua sắm' INTERSECT SELECT tp.MaTTP, tp.TenTTP FROM TINHTP tp JOIN DIEMDL d ON tp.MaTTP = d.MaTTP WHERE d.Dactrung = N'Tắm biển';"
+    },
+    {
+      "id": "tour-34",
+      "title": "Điểm du lịch có trong T005 nhưng không có trong T004 (EXCEPT)",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "SET OPS",
+        "JOIN"
+      ],
+      "prompt": "Liệt kê MaDDL, TenDDL của các điểm du lịch nằm trong lịch trình tour 'T005' nhưng KHÔNG nằm trong lịch trình tour 'T004'.",
+      "referenceSql": "SELECT d.MaDDL, d.TenDDL FROM CHITIET ct JOIN DIEMDL d ON ct.MaDDL = d.MaDDL WHERE ct.MaTour = 'T005' EXCEPT SELECT d.MaDDL, d.TenDDL FROM CHITIET ct JOIN DIEMDL d ON ct.MaDDL = d.MaDDL WHERE ct.MaTour = 'T004';"
+    },
+    {
+      "id": "tour-35",
+      "title": "Top 2 tour giá lẻ cao nhất theo từng phương tiện đi (Window)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "WINDOW",
+        "CTE"
+      ],
+      "prompt": "Với mỗi phương tiện đi (PT_Di), tìm tối đa 2 tour có GiaLe cao nhất (xếp hạng đồng hạng DENSE_RANK <= 2). Trả về PT_Di, MaTour, TenTour, GiaLe, Hang.",
+      "referenceSql": "WITH XH AS (SELECT PT_Di, MaTour, TenTour, GiaLe, DENSE_RANK() OVER (PARTITION BY PT_Di ORDER BY GiaLe DESC) AS Hang FROM TOUR) SELECT PT_Di, MaTour, TenTour, GiaLe, Hang FROM XH WHERE Hang <= 2;"
+    },
+    {
+      "id": "tour-36",
+      "title": "Tour có giá lẻ cao hơn trung bình các tour cùng phương tiện đi",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "SUBQUERY",
+        "GROUP BY"
+      ],
+      "prompt": "Liệt kê MaTour, TenTour, PT_Di, GiaLe của các tour có GiaLe lớn hơn GiaLe trung bình của tất cả các tour có cùng PT_Di.",
+      "referenceSql": "SELECT t.MaTour, t.TenTour, t.PT_Di, t.GiaLe FROM TOUR t WHERE t.GiaLe > (SELECT AVG(t2.GiaLe) FROM TOUR t2 WHERE t2.PT_Di = t.PT_Di);"
+    },
+    {
+      "id": "tour-37",
+      "title": "Tour đi qua TẤT CẢ các điểm Mua sắm ở Miền Nam (Phép chia)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "DIVISION",
+        "SUBQUERY"
+      ],
+      "prompt": "Tìm MaTour, TenTour của các tour đi qua TẤT CẢ các điểm du lịch mang đặc trưng N'Mua sắm' thuộc N'Miền Nam'.",
+      "referenceSql": "SELECT t.MaTour, t.TenTour FROM TOUR t WHERE NOT EXISTS (SELECT 1 FROM DIEMDL d JOIN TINHTP tp ON d.MaTTP = tp.MaTTP WHERE tp.Mien = N'Miền Nam' AND d.Dactrung = N'Mua sắm' AND NOT EXISTS (SELECT 1 FROM CHITIET ct WHERE ct.MaTour = t.MaTour AND ct.MaDDL = d.MaDDL));"
+    },
+    {
+      "id": "tour-38",
+      "title": "Tăng 10% GiaLe cho các tour đi qua từ 2 miền trở lên",
+      "difficulty": "hard",
+      "type": "dml",
+      "skills": [
+        "UPDATE",
+        "GROUP BY",
+        "SUBQUERY"
+      ],
+      "prompt": "Tăng GiaLe thêm 10% cho những tour đi qua ít nhất 2 miền (Mien) khác nhau.",
+      "referenceSql": "UPDATE TOUR SET GiaLe = GiaLe * 1.10 WHERE MaTour IN (SELECT ct.MaTour FROM CHITIET ct JOIN DIEMDL d ON ct.MaDDL = d.MaDDL JOIN TINHTP tp ON d.MaTTP = tp.MaTTP GROUP BY ct.MaTour HAVING COUNT(DISTINCT tp.Mien) >= 2);",
+      "verifyTables": [
+        "TOUR"
+      ]
+    },
+    {
+      "id": "tour-39",
+      "title": "Trigger kiểm tra SoNgay > 0 và 0 <= SoDem <= SoNgay trên TOUR",
+      "difficulty": "boss",
+      "type": "trigger",
+      "skills": [
+        "TRIGGER",
+        "MULTI-ROW"
+      ],
+      "prompt": "Viết trigger AFTER INSERT, UPDATE trên bảng TOUR kiểm tra: SoNgay phải > 0, SoDem >= 0 và SoDem <= SoNgay. Nếu có bất kỳ dòng nào vi phạm, ROLLBACK TRANSACTION. (Hỗ trợ đa dòng).",
+      "referenceSql": "CREATE TRIGGER trg_CheckTourThoiLuong ON TOUR AFTER INSERT, UPDATE AS BEGIN SET NOCOUNT ON; IF EXISTS (SELECT 1 FROM inserted WHERE SoNgay <= 0 OR SoDem < 0 OR SoDem > SoNgay) BEGIN PRINT N'Thời lượng SoNgay/SoDem không hợp lệ'; ROLLBACK TRANSACTION; RETURN; END END;",
+      "triggerTests": [
+        {
+          "name": "valid_insert",
+          "sql": "INSERT INTO TOUR VALUES ('T080', N'Tour Hợp Lệ', 3, 2, N'Ô tô', N'Ô tô', 4000000, 3600000);",
+          "expectRollback": false,
+          "verifySql": "SELECT COUNT(*) FROM TOUR WHERE MaTour = 'T080';"
+        },
+        {
+          "name": "invalid_sodem_gt_songay",
+          "sql": "INSERT INTO TOUR VALUES ('T081', N'Tour Sai Đêm', 2, 3, N'Ô tô', N'Ô tô', 4000000, 3600000);",
+          "expectRollback": true,
+          "verifySql": "SELECT COUNT(*) FROM TOUR WHERE MaTour = 'T081';"
+        },
+        {
+          "name": "invalid_multirow_update",
+          "sql": "UPDATE TOUR SET SoDem = 10 WHERE MaTour IN ('T001', 'T002');",
+          "expectRollback": true,
+          "verifySql": "SELECT SoDem FROM TOUR WHERE MaTour = 'T001';"
+        }
+      ]
+    },
+    {
+      "id": "tour-40",
+      "title": "Tour có tên bắt đầu bằng chữ \"Khám phá\"",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "WHERE",
+        "STRING"
+      ],
+      "prompt": "Liệt kê MaTour, TenTour, SoNgay, GiaLe của các tour có TenTour bắt đầu bằng N'Khám phá'.",
+      "referenceSql": "SELECT MaTour, TenTour, SoNgay, GiaLe FROM TOUR WHERE TenTour LIKE N'Khám phá%';"
+    },
+    {
+      "id": "tour-41",
+      "title": "Điểm du lịch thuộc tỉnh có tên chứa chữ \"Quảng\"",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "JOIN",
+        "WHERE",
+        "STRING"
+      ],
+      "prompt": "Liệt kê MaDDL, TenDDL, TenTTP của các điểm du lịch thuộc những tỉnh/thành phố có TenTTP chứa từ N'Quảng'.",
+      "referenceSql": "SELECT d.MaDDL, d.TenDDL, tp.TenTTP FROM DIEMDL d JOIN TINHTP tp ON d.MaTTP = tp.MaTTP WHERE tp.TenTTP LIKE N'%Quảng%';"
+    },
+    {
+      "id": "tour-42",
+      "title": "Giá lẻ trung bình theo từng cặp phương tiện đi và về",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "GROUP BY"
+      ],
+      "prompt": "Thống kê theo từng cặp (PT_Di, PT_Ve): số lượng tour (SoTour) và giá lẻ trung bình (GiaLeTB).",
+      "referenceSql": "SELECT PT_Di, PT_Ve, COUNT(MaTour) AS SoTour, AVG(GiaLe) AS GiaLeTB FROM TOUR GROUP BY PT_Di, PT_Ve;"
+    },
+    {
+      "id": "tour-43",
+      "title": "Thêm cột MoTa NVARCHAR(200) vào bảng DIEMDL",
+      "difficulty": "easy",
+      "type": "ddl",
+      "skills": [
+        "DDL"
+      ],
+      "prompt": "Thêm cột MoTa kiểu NVARCHAR(200) vào bảng DIEMDL.",
+      "referenceSql": "ALTER TABLE DIEMDL ADD MoTa NVARCHAR(200);",
+      "verify": {
+        "table": "DIEMDL",
+        "column": "MoTa",
+        "dataType": "nvarchar"
+      }
+    },
+    {
+      "id": "tour-44",
+      "title": "Tour chỉ đi qua các điểm thuộc đúng 1 miền duy nhất",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "JOIN",
+        "GROUP BY",
+        "HAVING"
+      ],
+      "prompt": "Liệt kê MaTour, TenTour và tên miền duy nhất (MIN(tp.Mien) AS MienDuyNhat) của các tour mà toàn bộ lịch trình chỉ nằm trong đúng 1 miền.",
+      "referenceSql": "SELECT t.MaTour, t.TenTour, MIN(tp.Mien) AS MienDuyNhat FROM TOUR t JOIN CHITIET ct ON t.MaTour = ct.MaTour JOIN DIEMDL d ON ct.MaDDL = d.MaDDL JOIN TINHTP tp ON d.MaTTP = tp.MaTTP GROUP BY t.MaTour, t.TenTour HAVING COUNT(DISTINCT tp.Mien) = 1;"
+    },
+    {
+      "id": "tour-45",
+      "title": "Điểm du lịch chỉ xuất hiện trong đúng 1 tour",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "JOIN",
+        "GROUP BY",
+        "HAVING"
+      ],
+      "prompt": "Liệt kê MaDDL, TenDDL của các điểm du lịch được đúng 1 tour duy nhất ghé qua.",
+      "referenceSql": "SELECT d.MaDDL, d.TenDDL FROM DIEMDL d JOIN CHITIET ct ON d.MaDDL = ct.MaDDL GROUP BY d.MaDDL, d.TenDDL HAVING COUNT(DISTINCT ct.MaTour) = 1;"
+    },
+    {
+      "id": "tour-46",
+      "title": "Tour KHÔNG đi qua bất kỳ điểm Leo núi nào",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "ANTI-JOIN",
+        "SUBQUERY"
+      ],
+      "prompt": "Liệt kê MaTour, TenTour của các tour KHÔNG ghé bất kỳ điểm du lịch nào mang đặc trưng N'Leo núi'.",
+      "referenceSql": "SELECT t.MaTour, t.TenTour FROM TOUR t WHERE NOT EXISTS (SELECT 1 FROM CHITIET ct JOIN DIEMDL d ON ct.MaDDL = d.MaDDL WHERE ct.MaTour = t.MaTour AND d.Dactrung = N'Leo núi');"
+    },
+    {
+      "id": "tour-47",
+      "title": "Điểm du lịch cuối cùng (Ngay lớn nhất) của mỗi tour (Window)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "WINDOW",
+        "CTE"
+      ],
+      "prompt": "Với mỗi tour có lịch trình, tìm điểm du lịch có mốc Ngay lớn nhất (nếu đồng hạng lấy tất cả). Trả về MaTour, TenTour, MaDDL, TenDDL, Ngay.",
+      "referenceSql": "WITH XH AS (SELECT t.MaTour, t.TenTour, d.MaDDL, d.TenDDL, ct.Ngay, DENSE_RANK() OVER (PARTITION BY t.MaTour ORDER BY ct.Ngay DESC) AS rk FROM TOUR t JOIN CHITIET ct ON t.MaTour = ct.MaTour JOIN DIEMDL d ON ct.MaDDL = d.MaDDL) SELECT MaTour, TenTour, MaDDL, TenDDL, Ngay FROM XH WHERE rk = 1;"
+    },
+    {
+      "id": "tour-48",
+      "title": "Tour có giá lẻ cao thứ 2 toàn hệ thống (DENSE_RANK = 2)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "WINDOW",
+        "CTE"
+      ],
+      "prompt": "Tìm MaTour, TenTour, GiaLe của tour có GiaLe cao thứ 2 toàn hệ thống (xử lý đồng hạng bằng DENSE_RANK).",
+      "referenceSql": "WITH XH AS (SELECT MaTour, TenTour, GiaLe, DENSE_RANK() OVER (ORDER BY GiaLe DESC) AS rk FROM TOUR) SELECT MaTour, TenTour, GiaLe FROM XH WHERE rk = 2;"
+    },
+    {
+      "id": "tour-49",
+      "title": "So sánh giá lẻ mỗi tour với tour kế tiếp rẻ hơn (LEAD)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "WINDOW",
+        "ORDER BY"
+      ],
+      "prompt": "Sắp xếp các tour theo GiaLe giảm dần, MaTour tăng dần. Liệt kê MaTour, TenTour, GiaLe và mức chênh lệch so với tour kế tiếp (GiaLe - LEAD(GiaLe) OVER (ORDER BY GiaLe DESC, MaTour ASC) AS ChenhVoiKeTiep).",
+      "referenceSql": "SELECT MaTour, TenTour, GiaLe, (GiaLe - LEAD(GiaLe) OVER (ORDER BY GiaLe DESC, MaTour ASC)) AS ChenhVoiKeTiep FROM TOUR ORDER BY GiaLe DESC, MaTour ASC;",
+      "orderMatters": true
+    },
+    {
+      "id": "tour-50",
+      "title": "Cập nhật GiaNhom = GiaLe * 0.9 cho tour đi & về cùng phương tiện",
+      "difficulty": "medium",
+      "type": "dml",
+      "skills": [
+        "UPDATE",
+        "WHERE"
+      ],
+      "prompt": "Cập nhật GiaNhom = GiaLe * 0.90 cho các tour có phương tiện đi giống phương tiện về (PT_Di = PT_Ve).",
+      "referenceSql": "UPDATE TOUR SET GiaNhom = GiaLe * 0.90 WHERE PT_Di = PT_Ve;",
+      "verifyTables": [
+        "TOUR"
+      ]
+    },
+    {
+      "id": "tour-51",
+      "title": "Trigger chặn xóa điểm du lịch còn trong CHITIET hoặc chặn GiaLe <= 0",
+      "difficulty": "boss",
+      "type": "trigger",
+      "skills": [
+        "TRIGGER",
+        "MULTI-ROW"
+      ],
+      "prompt": "Viết trigger AFTER INSERT, UPDATE trên TOUR đảm bảo GiaLe > 0, GiaNhom > 0 và GiaNhom <= GiaLe. Nếu bất kỳ dòng nào vi phạm, ROLLBACK TRANSACTION.",
+      "referenceSql": "CREATE TRIGGER trg_CheckGiaTourHopLe ON TOUR AFTER INSERT, UPDATE AS BEGIN SET NOCOUNT ON; IF EXISTS (SELECT 1 FROM inserted WHERE GiaLe <= 0 OR GiaNhom <= 0 OR GiaNhom > GiaLe) BEGIN PRINT N'Giá tour không hợp lệ'; ROLLBACK TRANSACTION; RETURN; END END;",
+      "triggerTests": [
+        {
+          "name": "valid_insert",
+          "sql": "INSERT INTO TOUR VALUES ('T088', N'Tour Test Giá', 2, 1, N'Ô tô', N'Ô tô', 2500000, 2200000);",
+          "expectRollback": false,
+          "verifySql": "SELECT COUNT(*) FROM TOUR WHERE MaTour = 'T088';"
+        },
+        {
+          "name": "invalid_gianhom_gt_giale",
+          "sql": "INSERT INTO TOUR VALUES ('T089', N'Tour Sai Giá', 2, 1, N'Ô tô', N'Ô tô', 2000000, 2500000);",
+          "expectRollback": true,
+          "verifySql": "SELECT COUNT(*) FROM TOUR WHERE MaTour = 'T089';"
+        },
+        {
+          "name": "invalid_negative_price",
+          "sql": "UPDATE TOUR SET GiaLe = 0 WHERE MaTour = 'T001';",
+          "expectRollback": true,
+          "verifySql": "SELECT GiaLe FROM TOUR WHERE MaTour = 'T001';"
+        }
+      ]
     }
   ]
 }

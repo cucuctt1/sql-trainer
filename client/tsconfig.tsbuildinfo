@@ -1,1 +1,0 @@
-{"root":["./src/app.tsx","./src/api.ts","./src/main.tsx","./src/types.ts","./src/components/exammode.tsx","./src/components/masterydashboard.tsx","./src/components/problempane.tsx","./src/components/sidebar.tsx","./src/components/sqleditorpane.tsx","./src/components/badges.tsx","./src/store/progress.ts"],"version":"5.9.3"}
