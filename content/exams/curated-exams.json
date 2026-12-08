@@ -1,0 +1,122 @@
+[
+  {
+    "id": "exam-01-tour-de1",
+    "order": 1,
+    "title": "Đề Thi Giữa Kỳ #01 — Quản lý Tour (Đề 1 gốc)",
+    "dbId": "quanlytour",
+    "level": "Tiêu chuẩn",
+    "durationMinutes": 90,
+    "description": "Đúng 100% cấu trúc & nội dung Phần 1 SQL của Đề 1 gốc (de 1.docx): UPDATE trần giá, DELETE theo vùng, ALTER, Trigger CHITIET và 5 câu truy vấn đến Phép chia.",
+    "questionIds": ["tour-10", "tour-12", "tour-03", "tour-18", "tour-01", "tour-06", "tour-16", "tour-14", "tour-08"]
+  },
+  {
+    "id": "exam-02-tour-de2",
+    "order": 2,
+    "title": "Đề Thi Giữa Kỳ #02 — Quản lý Tour (Đề 2 gốc)",
+    "dbId": "quanlytour",
+    "level": "Tiêu chuẩn",
+    "durationMinutes": 90,
+    "description": "Đúng 100% cấu trúc & nội dung Phần 1 SQL của Đề 2 gốc (de 2.docx): UPDATE sàn giá, DELETE điểm chưa có tour, ALTER, Trigger TOUR và 5 câu truy vấn đến Phép chia Miền Nam.",
+    "questionIds": ["tour-11", "tour-13", "tour-04", "tour-19", "tour-02", "tour-07", "tour-17", "tour-15", "tour-09"]
+  },
+  {
+    "id": "exam-03-tour-adv",
+    "order": 3,
+    "title": "Đề Thi #03 — Quản lý Tour (Nâng cao & Window)",
+    "dbId": "quanlytour",
+    "level": "Nâng cao",
+    "durationMinutes": 90,
+    "description": "Đề nâng cao trên CSDL QuanLyTour: ràng buộc giá nhóm <= giá lẻ, tour liên miền, tour thuần Miền Nam và Window Function DENSE_RANK.",
+    "questionIds": ["tour-27", "tour-12", "tour-21", "tour-28", "tour-20", "tour-22", "tour-23", "tour-24", "tour-26"]
+  },
+  {
+    "id": "exam-04-banhang-std",
+    "order": 4,
+    "title": "Đề Thi #04 — Quản lý Bán Hàng (Chuẩn Giữa Kỳ)",
+    "dbId": "quanlybanhang",
+    "level": "Tiêu chuẩn",
+    "durationMinutes": 90,
+    "description": "Đề chuẩn giữa kỳ trên QuanLyBanHang: cập nhật giá sàn, xóa khách chưa mua, Trigger tồn kho, INTERSECT/EXCEPT, Top-N đồng hạng và Phép chia.",
+    "questionIds": ["bh-09", "bh-10", "bh-03", "bh-16", "bh-02", "bh-05", "bh-07", "bh-12", "bh-14"]
+  },
+  {
+    "id": "exam-05-banhang-adv",
+    "order": 5,
+    "title": "Đề Thi #05 — Quản lý Bán Hàng (Chuyên Sâu)",
+    "dbId": "quanlybanhang",
+    "level": "Nâng cao",
+    "durationMinutes": 90,
+    "description": "Tập trung xử lý ngày tháng, Trigger kiểm tra NgayVL của nhân viên, giá cao nhất từng nước SX và Phép chia hàng Nhật Bản.",
+    "questionIds": ["bh-22", "bh-23", "bh-18", "bh-24", "bh-19", "bh-20", "bh-08", "bh-13", "bh-15"]
+  },
+  {
+    "id": "exam-06-sinhvien-std",
+    "order": 6,
+    "title": "Đề Thi #06 — Quản lý Sinh Viên (Chuẩn Giữa Kỳ)",
+    "dbId": "quanlysinhvien",
+    "level": "Tiêu chuẩn",
+    "durationMinutes": 90,
+    "description": "Đề chuẩn giữa kỳ trên QuanLySinhVien: cộng điểm trần 10, xóa lượt rớt đã thi lại đậu, Trigger chặn thi lại khi đã đậu, và Phép chia đậu toàn bộ môn CNTT.",
+    "questionIds": ["sv-09", "sv-10", "sv-03", "sv-16", "sv-02", "sv-05", "sv-08", "sv-12", "sv-14"]
+  },
+  {
+    "id": "exam-07-sinhvien-adv",
+    "order": 7,
+    "title": "Đề Thi #07 — Quản lý Sinh Viên (Nâng cao — CTE & Phép chia động)",
+    "dbId": "quanlysinhvien",
+    "level": "Nâng cao",
+    "durationMinutes": 90,
+    "description": "Thử thách với bài toán tính tổng tín chỉ có thi lại, ĐTB cao nhất (CTE), Window Function theo môn và Phép chia đậu tất cả môn thuộc chính khoa của mình.",
+    "questionIds": ["sv-23", "sv-24", "sv-18", "sv-16", "sv-19", "sv-20", "sv-13", "sv-22", "sv-15"]
+  },
+  {
+    "id": "exam-08-dean-std",
+    "order": 8,
+    "title": "Đề Thi #08 — Quản lý Đề Án (Chuẩn Giữa Kỳ)",
+    "dbId": "quanlydean",
+    "level": "Tiêu chuẩn",
+    "durationMinutes": 90,
+    "description": "Đề chuẩn giữa kỳ Elmasri/Navathe: Self-Join người quản lý, lương trên trung bình phòng, Trigger tổng giờ <= 40 và Phép chia đề án phòng PB01.",
+    "questionIds": ["da-09", "da-10", "da-03", "da-16", "da-01", "da-05", "da-08", "da-12", "da-14"]
+  },
+  {
+    "id": "exam-09-dean-adv",
+    "order": 9,
+    "title": "Đề Thi #09 — Quản lý Đề Án (Self-Join & Trigger Nâng cao)",
+    "dbId": "quanlydean",
+    "level": "Nâng cao",
+    "durationMinutes": 90,
+    "description": "Kiểm tra sâu về Self-Join, Trigger chặn nhân viên lương vượt người quản lý (cả 2 chiều cập nhật), xếp hạng lương thứ 2 từng phòng (DENSE_RANK).",
+    "questionIds": ["da-09", "da-23", "da-18", "da-24", "da-17", "da-19", "da-21", "da-22", "da-15"]
+  },
+  {
+    "id": "exam-10-khachsan-mix1",
+    "order": 10,
+    "title": "Đề Thi #10 — Khách Sạn Đa Kỹ Năng (Tổng hợp 1)",
+    "dbId": "tonghop-khachsan",
+    "level": "Nâng cao",
+    "durationMinutes": 90,
+    "description": "Đề tổng hợp đa kỹ năng 6 bảng: DATEDIFF số đêm, doanh thu phòng + dịch vụ, Trigger sức chứa phòng, Phép chia dịch vụ Cao cấp.",
+    "questionIds": ["ks-07", "ks-08", "ks-03", "ks-15", "ks-01", "ks-04", "ks-06", "ks-10", "ks-12"]
+  },
+  {
+    "id": "exam-11-khachsan-boss",
+    "order": 11,
+    "title": "Đề Thi #11 — Khách Sạn Đa Kỹ Năng (Thực chiến Boss)",
+    "dbId": "tonghop-khachsan",
+    "level": "Thực chiến Boss",
+    "durationMinutes": 90,
+    "description": "Đề Boss cuối khóa: Trigger chống đặt trùng khoảng thời gian phòng, Top-1 chi tiêu tổng hợp (Phòng + DV), ROW_NUMBER đơn gần nhất và kiểm tra tầng lưu trú.",
+    "questionIds": ["ks-22", "ks-23", "ks-18", "ks-16", "ks-05", "ks-21", "ks-11", "ks-14", "ks-24"]
+  },
+  {
+    "id": "exam-12-thuvien-std",
+    "order": 12,
+    "title": "Đề Thi #12 — Quản lý Thư Viện (Thực chiến Toàn diện)",
+    "dbId": "quanlythuvien",
+    "level": "Nâng cao",
+    "durationMinutes": 90,
+    "description": "Đề thực chiến trên CSDL mới QuanLyThuVien: xử lý NULL (chưa trả sách), tính phạt trễ hạn theo ngày, Trigger giới hạn 3 sách/phiếu và Phép chia thể loại.",
+    "questionIds": ["tv-12", "tv-14", "tv-03", "tv-22", "tv-02", "tv-06", "tv-09", "tv-17", "tv-18"]
+  }
+]

@@ -1,0 +1,408 @@
+{
+  "id": "quanlybanhang",
+  "order": 2,
+  "name": "Quản lý Bán Hàng",
+  "shortName": "QuanLyBanHang",
+  "description": "Lược đồ bán hàng kinh điển trong các đề thi CSDL: Khách hàng, Nhân viên, Sản phẩm, Hóa đơn và Chi tiết hóa đơn.",
+  "tables": [
+    {
+      "name": "KHACHHANG",
+      "columns": [
+        "MaKH (PK)",
+        "HoTen",
+        "DiaChi",
+        "LoaiKH",
+        "DoanhSo"
+      ],
+      "note": "Khách hàng VIP / Thường"
+    },
+    {
+      "name": "NHANVIEN",
+      "columns": [
+        "MaNV (PK)",
+        "HoTen",
+        "NgayVL"
+      ],
+      "note": "Nhân viên bán hàng"
+    },
+    {
+      "name": "SANPHAM",
+      "columns": [
+        "MaSP (PK)",
+        "TenSP",
+        "NuocSX",
+        "Gia",
+        "TonKho"
+      ],
+      "note": "Danh mục sản phẩm & tồn kho"
+    },
+    {
+      "name": "HOADON",
+      "columns": [
+        "SoHD (PK)",
+        "NgHD",
+        "MaKH (FK)",
+        "MaNV (FK)",
+        "TriGia"
+      ],
+      "note": "Hóa đơn bán hàng"
+    },
+    {
+      "name": "CTHD",
+      "columns": [
+        "SoHD (PK,FK)",
+        "MaSP (PK,FK)",
+        "SL"
+      ],
+      "note": "Chi tiết số lượng sản phẩm trên từng hóa đơn"
+    }
+  ],
+  "questions": [
+    {
+      "id": "bh-01",
+      "title": "Sản phẩm Nhật Bản giá từ 100.000 đến 700.000",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "WHERE"
+      ],
+      "prompt": "Liệt kê MaSP, TenSP, Gia của các sản phẩm có NuocSX là N'Nhật Bản' và giá từ 100.000 đến 700.000 đồng.",
+      "referenceSql": "SELECT MaSP, TenSP, Gia FROM SANPHAM WHERE NuocSX = N'Nhật Bản' AND Gia BETWEEN 100000 AND 700000;"
+    },
+    {
+      "id": "bh-02",
+      "title": "Hóa đơn do NV01 lập trong năm 2026",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "JOIN",
+        "WHERE"
+      ],
+      "prompt": "Liệt kê SoHD, NgHD, HoTen (của khách hàng) và TriGia cho các hóa đơn do nhân viên có MaNV = 'NV01' lập trong năm 2026.",
+      "referenceSql": "SELECT hd.SoHD, hd.NgHD, kh.HoTen, hd.TriGia FROM HOADON hd JOIN KHACHHANG kh ON hd.MaKH = kh.MaKH WHERE hd.MaNV = 'NV01' AND YEAR(hd.NgHD) = 2026;"
+    },
+    {
+      "id": "bh-03",
+      "title": "Thêm cột GHI_CHU vào bảng HOADON",
+      "difficulty": "easy",
+      "type": "ddl",
+      "skills": [
+        "DDL"
+      ],
+      "prompt": "Thêm cột GHI_CHU kiểu NVARCHAR(200) vào bảng HOADON.",
+      "referenceSql": "ALTER TABLE HOADON ADD GHI_CHU NVARCHAR(200);",
+      "verify": {
+        "table": "HOADON",
+        "column": "GHI_CHU",
+        "dataType": "nvarchar"
+      }
+    },
+    {
+      "id": "bh-04",
+      "title": "Tổng số lượng bán ra của từng sản phẩm",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "JOIN",
+        "GROUP BY"
+      ],
+      "prompt": "Liệt kê MaSP, TenSP và tổng số lượng đã bán (TongSL) của từng sản phẩm đã từng được bán.",
+      "referenceSql": "SELECT sp.MaSP, sp.TenSP, SUM(ct.SL) AS TongSL FROM SANPHAM sp JOIN CTHD ct ON sp.MaSP = ct.MaSP GROUP BY sp.MaSP, sp.TenSP;"
+    },
+    {
+      "id": "bh-05",
+      "title": "Khách hàng chưa từng mua hóa đơn nào",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "ANTI-JOIN"
+      ],
+      "prompt": "Liệt kê MaKH, HoTen của các khách hàng chưa từng lập hóa đơn nào.",
+      "referenceSql": "SELECT kh.MaKH, kh.HoTen FROM KHACHHANG kh WHERE NOT EXISTS (SELECT 1 FROM HOADON hd WHERE hd.MaKH = kh.MaKH);"
+    },
+    {
+      "id": "bh-06",
+      "title": "Nhân viên chưa lập hóa đơn nào",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "ANTI-JOIN"
+      ],
+      "prompt": "Liệt kê MaNV, HoTen của các nhân viên chưa từng lập hóa đơn bán hàng nào.",
+      "referenceSql": "SELECT nv.MaNV, nv.HoTen FROM NHANVIEN nv WHERE nv.MaNV NOT IN (SELECT MaNV FROM HOADON);"
+    },
+    {
+      "id": "bh-07",
+      "title": "Khách hàng vừa mua hàng Việt Nam vừa mua hàng Nhật Bản",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "SET OPS",
+        "JOIN"
+      ],
+      "prompt": "Liệt kê MaKH, HoTen của các khách hàng đã từng mua cả sản phẩm sản xuất tại N'Việt Nam' lẫn sản phẩm sản xuất tại N'Nhật Bản'.",
+      "referenceSql": "SELECT kh.MaKH, kh.HoTen FROM KHACHHANG kh WHERE kh.MaKH IN (SELECT hd.MaKH FROM HOADON hd JOIN CTHD ct ON hd.SoHD = ct.SoHD JOIN SANPHAM sp ON ct.MaSP = sp.MaSP WHERE sp.NuocSX = N'Việt Nam' INTERSECT SELECT hd.MaKH FROM HOADON hd JOIN CTHD ct ON hd.SoHD = ct.SoHD JOIN SANPHAM sp ON ct.MaSP = sp.MaSP WHERE sp.NuocSX = N'Nhật Bản');"
+    },
+    {
+      "id": "bh-08",
+      "title": "Khách hàng mua hàng Việt Nam nhưng chưa mua hàng Nhật Bản",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "SET OPS",
+        "SUBQUERY"
+      ],
+      "prompt": "Liệt kê MaKH, HoTen của các khách hàng có mua sản phẩm N'Việt Nam' nhưng chưa từng mua sản phẩm N'Nhật Bản'.",
+      "referenceSql": "SELECT kh.MaKH, kh.HoTen FROM KHACHHANG kh WHERE kh.MaKH IN (SELECT hd.MaKH FROM HOADON hd JOIN CTHD ct ON hd.SoHD = ct.SoHD JOIN SANPHAM sp ON ct.MaSP = sp.MaSP WHERE sp.NuocSX = N'Việt Nam' EXCEPT SELECT hd.MaKH FROM HOADON hd JOIN CTHD ct ON hd.SoHD = ct.SoHD JOIN SANPHAM sp ON ct.MaSP = sp.MaSP WHERE sp.NuocSX = N'Nhật Bản');"
+    },
+    {
+      "id": "bh-09",
+      "title": "Giảm giá 10% (sàn 10.000) cho sản phẩm tồn kho >= 100",
+      "difficulty": "medium",
+      "type": "dml",
+      "skills": [
+        "UPDATE",
+        "CASE"
+      ],
+      "prompt": "Giảm Gia đi 10% cho các sản phẩm có TonKho >= 100. Giá sau giảm không được thấp hơn 10.000 đồng; nếu thấp hơn thì đặt bằng 10.000 đồng.",
+      "referenceSql": "UPDATE SANPHAM SET Gia = CASE WHEN Gia * 0.9 < 10000 THEN 10000 ELSE Gia * 0.9 END WHERE TonKho >= 100;",
+      "verifyTables": [
+        "SANPHAM"
+      ]
+    },
+    {
+      "id": "bh-10",
+      "title": "Xóa khách hàng Thường chưa từng có hóa đơn",
+      "difficulty": "medium",
+      "type": "dml",
+      "skills": [
+        "DELETE",
+        "ANTI-JOIN"
+      ],
+      "prompt": "Xóa khỏi KHACHHANG các khách hàng có LoaiKH = N'Thường' và chưa từng lập hóa đơn nào.",
+      "referenceSql": "DELETE FROM KHACHHANG WHERE LoaiKH = N'Thường' AND MaKH NOT IN (SELECT MaKH FROM HOADON);",
+      "verifyTables": [
+        "KHACHHANG"
+      ]
+    },
+    {
+      "id": "bh-11",
+      "title": "Hóa đơn mua ít nhất 3 loại sản phẩm khác nhau",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "GROUP BY",
+        "HAVING"
+      ],
+      "prompt": "Liệt kê SoHD, NgHD và số loại sản phẩm (SoLoaiSP) của các hóa đơn mua từ 3 loại sản phẩm khác nhau trở lên.",
+      "referenceSql": "SELECT hd.SoHD, hd.NgHD, COUNT(DISTINCT ct.MaSP) AS SoLoaiSP FROM HOADON hd JOIN CTHD ct ON hd.SoHD = ct.SoHD GROUP BY hd.SoHD, hd.NgHD HAVING COUNT(DISTINCT ct.MaSP) >= 3;"
+    },
+    {
+      "id": "bh-12",
+      "title": "Khách hàng có tổng trị giá hóa đơn cao nhất (đồng hạng)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "TOP-N TIES",
+        "GROUP BY"
+      ],
+      "prompt": "Tìm MaKH, HoTen và tổng trị giá các hóa đơn (TongTriGia) của khách hàng có tổng trị giá mua cao nhất (xử lý đồng hạng).",
+      "referenceSql": "SELECT TOP (1) WITH TIES kh.MaKH, kh.HoTen, SUM(hd.TriGia) AS TongTriGia FROM KHACHHANG kh JOIN HOADON hd ON kh.MaKH = hd.MaKH GROUP BY kh.MaKH, kh.HoTen ORDER BY SUM(hd.TriGia) DESC;"
+    },
+    {
+      "id": "bh-13",
+      "title": "Sản phẩm có giá cao nhất theo từng nước sản xuất",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "SUBQUERY",
+        "WINDOW"
+      ],
+      "prompt": "Liệt kê NuocSX, MaSP, TenSP, Gia của sản phẩm có giá bán cao nhất trong từng nước sản xuất (nếu đồng hạng lấy tất cả).",
+      "referenceSql": "SELECT sp.NuocSX, sp.MaSP, sp.TenSP, sp.Gia FROM SANPHAM sp WHERE sp.Gia = (SELECT MAX(sp2.Gia) FROM SANPHAM sp2 WHERE sp2.NuocSX = sp.NuocSX);"
+    },
+    {
+      "id": "bh-14",
+      "title": "Khách hàng đã mua TẤT CẢ sản phẩm của Việt Nam (Phép chia)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "DIVISION",
+        "SUBQUERY"
+      ],
+      "prompt": "Tìm MaKH, HoTen của các khách hàng đã mua TẤT CẢ các sản phẩm có NuocSX = N'Việt Nam'.",
+      "referenceSql": "SELECT kh.MaKH, kh.HoTen FROM KHACHHANG kh WHERE NOT EXISTS (SELECT 1 FROM SANPHAM sp WHERE sp.NuocSX = N'Việt Nam' AND NOT EXISTS (SELECT 1 FROM HOADON hd JOIN CTHD ct ON hd.SoHD = ct.SoHD WHERE hd.MaKH = kh.MaKH AND ct.MaSP = sp.MaSP));"
+    },
+    {
+      "id": "bh-15",
+      "title": "Khách hàng đã mua TẤT CẢ sản phẩm của Nhật Bản (Phép chia)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "DIVISION",
+        "SUBQUERY"
+      ],
+      "prompt": "Tìm MaKH, HoTen của các khách hàng đã mua TẤT CẢ các sản phẩm có NuocSX = N'Nhật Bản'.",
+      "referenceSql": "SELECT kh.MaKH, kh.HoTen FROM KHACHHANG kh WHERE NOT EXISTS (SELECT 1 FROM SANPHAM sp WHERE sp.NuocSX = N'Nhật Bản' AND NOT EXISTS (SELECT 1 FROM HOADON hd JOIN CTHD ct ON hd.SoHD = ct.SoHD WHERE hd.MaKH = kh.MaKH AND ct.MaSP = sp.MaSP));"
+    },
+    {
+      "id": "bh-16",
+      "title": "Trigger kiểm tra số lượng mua trong CTHD không vượt TonKho",
+      "difficulty": "boss",
+      "type": "trigger",
+      "skills": [
+        "TRIGGER",
+        "MULTI-ROW"
+      ],
+      "prompt": "Viết trigger trên CTHD khi INSERT hoặc UPDATE: kiểm tra SL > 0 và SL không được vượt quá TonKho hiện có của sản phẩm trong bảng SANPHAM. Nếu vi phạm, in thông báo và ROLLBACK TRANSACTION. (An toàn với thao tác nhiều dòng).",
+      "referenceSql": "CREATE TRIGGER trg_CheckCTHD_TonKho ON CTHD AFTER INSERT, UPDATE AS BEGIN SET NOCOUNT ON; IF EXISTS (SELECT 1 FROM inserted i JOIN SANPHAM sp ON i.MaSP = sp.MaSP WHERE i.SL <= 0 OR i.SL > sp.TonKho) BEGIN PRINT N'Số lượng mua không hợp lệ hoặc vượt quá tồn kho'; ROLLBACK TRANSACTION; RETURN; END PRINT N'Cập nhật CTHD thành công'; END;",
+      "triggerTests": [
+        {
+          "name": "valid_insert",
+          "sql": "INSERT INTO CTHD (SoHD, MaSP, SL) VALUES (1006, 'SP01', 5);",
+          "expectRollback": false,
+          "verifySql": "SELECT SL FROM CTHD WHERE SoHD = 1006 AND MaSP = 'SP01';"
+        },
+        {
+          "name": "invalid_exceed_stock",
+          "sql": "INSERT INTO CTHD (SoHD, MaSP, SL) VALUES (1006, 'SP04', 999);",
+          "expectRollback": true,
+          "verifySql": "SELECT COUNT(*) FROM CTHD WHERE SoHD = 1006 AND MaSP = 'SP04';"
+        },
+        {
+          "name": "invalid_multirow",
+          "sql": "INSERT INTO CTHD (SoHD, MaSP, SL) VALUES (1005, 'SP01', 2), (1005, 'SP05', 0);",
+          "expectRollback": true,
+          "verifySql": "SELECT COUNT(*) FROM CTHD WHERE SoHD = 1005 AND MaSP IN ('SP01', 'SP05');"
+        }
+      ]
+    },
+    {
+      "id": "bh-17",
+      "title": "Khách hàng VIP ở TP.HCM hoặc Đà Nẵng",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "WHERE"
+      ],
+      "prompt": "Liệt kê MaKH, HoTen, DiaChi, DoanhSo của các khách hàng có LoaiKH = N'VIP' và ở N'TP.HCM' hoặc N'Đà Nẵng'.",
+      "referenceSql": "SELECT MaKH, HoTen, DiaChi, DoanhSo FROM KHACHHANG WHERE LoaiKH = N'VIP' AND DiaChi IN (N'TP.HCM', N'Đà Nẵng');"
+    },
+    {
+      "id": "bh-18",
+      "title": "Thêm cột CHIETKHAU kiểu DECIMAL(5,2) vào bảng HOADON",
+      "difficulty": "easy",
+      "type": "ddl",
+      "skills": [
+        "DDL"
+      ],
+      "prompt": "Thêm cột CHIETKHAU kiểu DECIMAL(5,2) vào bảng HOADON.",
+      "referenceSql": "ALTER TABLE HOADON ADD CHIETKHAU DECIMAL(5,2);",
+      "verify": {
+        "table": "HOADON",
+        "column": "CHIETKHAU",
+        "dataType": "decimal"
+      }
+    },
+    {
+      "id": "bh-19",
+      "title": "Doanh thu bán hàng theo từng tháng năm 2026",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "DATE",
+        "GROUP BY"
+      ],
+      "prompt": "Liệt kê Thang (MONTH(NgHD)) và tổng trị giá hóa đơn (DoanhThu) của từng tháng có phát sinh hóa đơn trong năm 2026.",
+      "referenceSql": "SELECT MONTH(NgHD) AS Thang, SUM(TriGia) AS DoanhThu FROM HOADON WHERE YEAR(NgHD) = 2026 GROUP BY MONTH(NgHD);"
+    },
+    {
+      "id": "bh-20",
+      "title": "Sản phẩm chưa từng được bán trong tháng 3/2026",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "ANTI-JOIN",
+        "DATE"
+      ],
+      "prompt": "Liệt kê MaSP, TenSP của các sản phẩm chưa từng xuất hiện trong bất kỳ hóa đơn nào của tháng 3 năm 2026.",
+      "referenceSql": "SELECT sp.MaSP, sp.TenSP FROM SANPHAM sp WHERE NOT EXISTS (SELECT 1 FROM CTHD ct JOIN HOADON hd ON ct.SoHD = hd.SoHD WHERE ct.MaSP = sp.MaSP AND YEAR(hd.NgHD) = 2026 AND MONTH(hd.NgHD) = 3);"
+    },
+    {
+      "id": "bh-21",
+      "title": "Nhân viên lập nhiều hóa đơn nhất (đồng hạng)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "TOP-N TIES",
+        "GROUP BY"
+      ],
+      "prompt": "Cho biết MaNV, HoTen và số lượng hóa đơn (SoHD_Lap) của nhân viên lập nhiều hóa đơn nhất (trả về tất cả nếu đồng hạng).",
+      "referenceSql": "SELECT TOP (1) WITH TIES nv.MaNV, nv.HoTen, COUNT(hd.SoHD) AS SoHD_Lap FROM NHANVIEN nv JOIN HOADON hd ON nv.MaNV = hd.MaNV GROUP BY nv.MaNV, nv.HoTen ORDER BY COUNT(hd.SoHD) DESC;"
+    },
+    {
+      "id": "bh-22",
+      "title": "Cập nhật tăng Gia 15% (trần 700.000) cho sản phẩm Nhật Bản đã bán >= 2 cái",
+      "difficulty": "medium",
+      "type": "dml",
+      "skills": [
+        "UPDATE",
+        "GROUP BY",
+        "CASE"
+      ],
+      "prompt": "Tăng Gia thêm 15% cho các sản phẩm có NuocSX = N'Nhật Bản' và có tổng số lượng đã bán từ 2 trở lên. Gia sau cập nhật không vượt quá 700.000 đồng.",
+      "referenceSql": "UPDATE SANPHAM SET Gia = CASE WHEN Gia * 1.15 > 700000 THEN 700000 ELSE Gia * 1.15 END WHERE NuocSX = N'Nhật Bản' AND MaSP IN (SELECT MaSP FROM CTHD GROUP BY MaSP HAVING SUM(SL) >= 2);",
+      "verifyTables": [
+        "SANPHAM"
+      ]
+    },
+    {
+      "id": "bh-23",
+      "title": "Xóa chi tiết hóa đơn (CTHD) của các hóa đơn có TriGia < 400.000",
+      "difficulty": "medium",
+      "type": "dml",
+      "skills": [
+        "DELETE",
+        "SUBQUERY"
+      ],
+      "prompt": "Xóa khỏi CTHD tất cả các dòng thuộc những hóa đơn có TriGia nhỏ hơn 400.000 đồng.",
+      "referenceSql": "DELETE FROM CTHD WHERE SoHD IN (SELECT SoHD FROM HOADON WHERE TriGia < 400000);",
+      "verifyTables": [
+        "CTHD"
+      ]
+    },
+    {
+      "id": "bh-24",
+      "title": "Trigger đảm bảo ngày lập hóa đơn (NgHD) >= ngày vào làm (NgayVL) của nhân viên",
+      "difficulty": "boss",
+      "type": "trigger",
+      "skills": [
+        "TRIGGER",
+        "DATE",
+        "MULTI-ROW"
+      ],
+      "prompt": "Viết trigger trên HOADON khi INSERT hoặc UPDATE: kiểm tra NgHD phải lớn hơn hoặc bằng NgayVL của nhân viên lập hóa đơn (NHANVIEN) và TriGia >= 0. Nếu vi phạm, in thông báo lỗi và ROLLBACK TRANSACTION.",
+      "referenceSql": "CREATE TRIGGER trg_CheckHoaDonNgayVL ON HOADON AFTER INSERT, UPDATE AS BEGIN SET NOCOUNT ON; IF EXISTS (SELECT 1 FROM inserted i JOIN NHANVIEN nv ON i.MaNV = nv.MaNV WHERE i.NgHD < nv.NgayVL OR i.TriGia < 0) BEGIN PRINT N'Ngày hóa đơn nhỏ hơn ngày vào làm của nhân viên hoặc trị giá âm'; ROLLBACK TRANSACTION; RETURN; END PRINT N'Hóa đơn hợp lệ'; END;",
+      "triggerTests": [
+        {
+          "name": "valid_hd",
+          "sql": "INSERT INTO HOADON VALUES (1099, '2026-04-01', 'KH01', 'NV03', 500000);",
+          "expectRollback": false,
+          "verifySql": "SELECT TriGia FROM HOADON WHERE SoHD = 1099;"
+        },
+        {
+          "name": "invalid_before_ngayvl",
+          "sql": "INSERT INTO HOADON VALUES (1098, '2023-12-01', 'KH01', 'NV03', 500000);",
+          "expectRollback": true,
+          "verifySql": "SELECT COUNT(*) FROM HOADON WHERE SoHD = 1098;"
+        },
+        {
+          "name": "invalid_multirow_hd",
+          "sql": "INSERT INTO HOADON VALUES (1096, '2026-04-02', 'KH02', 'NV01', 100000), (1097, '2021-01-01', 'KH02', 'NV01', 100000);",
+          "expectRollback": true,
+          "verifySql": "SELECT COUNT(*) FROM HOADON WHERE SoHD IN (1096, 1097);"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,408 @@
+{
+  "id": "quanlydean",
+  "order": 4,
+  "name": "Quản lý Đề Án Công Ty",
+  "shortName": "QuanLyDeAn",
+  "description": "Lược đồ công ty chuẩn Elmasri/Navathe: Tự kết nối (Self-Join người quản lý), Thân nhân, Phân công giờ làm và Phép chia đề án.",
+  "tables": [
+    {
+      "name": "PHONGBAN",
+      "columns": [
+        "MaPB (PK)",
+        "TenPB",
+        "TrgPhong"
+      ],
+      "note": "Phòng ban và mã trưởng phòng"
+    },
+    {
+      "name": "NHANVIEN",
+      "columns": [
+        "MaNV (PK)",
+        "HoTen",
+        "Phai",
+        "Luong",
+        "MaNQL (FK)",
+        "MaPB (FK)"
+      ],
+      "note": "Nhân viên và người quản lý trực tiếp (MaNQL)"
+    },
+    {
+      "name": "DEAN",
+      "columns": [
+        "MaDA (PK)",
+        "TenDA",
+        "DiaDiem",
+        "MaPB (FK)"
+      ],
+      "note": "Các đề án do phòng ban chủ trì"
+    },
+    {
+      "name": "PHANCONG",
+      "columns": [
+        "MaNV (PK,FK)",
+        "MaDA (PK,FK)",
+        "ThoiGian"
+      ],
+      "note": "Số giờ/tuần phân công cho mỗi nhân viên trên đề án"
+    },
+    {
+      "name": "THANNHAN",
+      "columns": [
+        "MaNV (PK,FK)",
+        "TenTN (PK)",
+        "QuanHe"
+      ],
+      "note": "Thân nhân của nhân viên"
+    }
+  ],
+  "questions": [
+    {
+      "id": "da-01",
+      "title": "Nhân viên và tên người quản lý trực tiếp (Self-Join)",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "JOIN",
+        "SELF-JOIN"
+      ],
+      "prompt": "Liệt kê MaNV, HoTen của nhân viên và TenNQL (HoTen của người quản lý trực tiếp) đối với những nhân viên có người quản lý.",
+      "referenceSql": "SELECT nv.MaNV, nv.HoTen, ql.HoTen AS TenNQL FROM NHANVIEN nv JOIN NHANVIEN ql ON nv.MaNQL = ql.MaNV;"
+    },
+    {
+      "id": "da-02",
+      "title": "Đề án tại TP.HCM và tên phòng ban chủ trì",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "JOIN",
+        "WHERE"
+      ],
+      "prompt": "Liệt kê MaDA, TenDA, TenPB của các đề án có DiaDiem là N'TP.HCM'.",
+      "referenceSql": "SELECT da.MaDA, da.TenDA, pb.TenPB FROM DEAN da JOIN PHONGBAN pb ON da.MaPB = pb.MaPB WHERE da.DiaDiem = N'TP.HCM';"
+    },
+    {
+      "id": "da-03",
+      "title": "Thêm cột PHUCAP vào bảng NHANVIEN",
+      "difficulty": "easy",
+      "type": "ddl",
+      "skills": [
+        "DDL"
+      ],
+      "prompt": "Thêm cột PHUCAP kiểu DECIMAL(12,0) vào bảng NHANVIEN.",
+      "referenceSql": "ALTER TABLE NHANVIEN ADD PHUCAP DECIMAL(12,0);",
+      "verify": {
+        "table": "NHANVIEN",
+        "column": "PHUCAP",
+        "dataType": "decimal"
+      }
+    },
+    {
+      "id": "da-04",
+      "title": "Tổng số giờ làm việc trên từng đề án",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "JOIN",
+        "GROUP BY"
+      ],
+      "prompt": "Liệt kê MaDA, TenDA và tổng thời gian (TongGio) mà tất cả nhân viên được phân công cho đề án đó.",
+      "referenceSql": "SELECT da.MaDA, da.TenDA, SUM(pc.ThoiGian) AS TongGio FROM DEAN da JOIN PHANCONG pc ON da.MaDA = pc.MaDA GROUP BY da.MaDA, da.TenDA;"
+    },
+    {
+      "id": "da-05",
+      "title": "Nhân viên không có thân nhân nào",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "ANTI-JOIN"
+      ],
+      "prompt": "Liệt kê MaNV, HoTen của các nhân viên không có bất kỳ thân nhân nào trong bảng THANNHAN.",
+      "referenceSql": "SELECT nv.MaNV, nv.HoTen FROM NHANVIEN nv WHERE NOT EXISTS (SELECT 1 FROM THANNHAN tn WHERE tn.MaNV = nv.MaNV);"
+    },
+    {
+      "id": "da-06",
+      "title": "Nhân viên chưa được phân công đề án nào",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "ANTI-JOIN"
+      ],
+      "prompt": "Liệt kê MaNV, HoTen của các nhân viên chưa tham gia bất kỳ đề án nào.",
+      "referenceSql": "SELECT nv.MaNV, nv.HoTen FROM NHANVIEN nv WHERE nv.MaNV NOT IN (SELECT MaNV FROM PHANCONG);"
+    },
+    {
+      "id": "da-07",
+      "title": "Trưởng phòng có ít nhất một thân nhân",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "JOIN",
+        "SUBQUERY"
+      ],
+      "prompt": "Liệt kê MaNV, HoTen của các trưởng phòng (TrgPhong trong PHONGBAN) có ít nhất một thân nhân.",
+      "referenceSql": "SELECT DISTINCT nv.MaNV, nv.HoTen FROM NHANVIEN nv JOIN PHONGBAN pb ON nv.MaNV = pb.TrgPhong WHERE EXISTS (SELECT 1 FROM THANNHAN tn WHERE tn.MaNV = nv.MaNV);"
+    },
+    {
+      "id": "da-08",
+      "title": "Nhân viên có lương cao hơn lương trung bình phòng mình",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "SUBQUERY",
+        "GROUP BY"
+      ],
+      "prompt": "Liệt kê MaNV, HoTen, MaPB, Luong của các nhân viên có mức lương lớn hơn lương trung bình của chính phòng ban mà nhân viên đó trực thuộc.",
+      "referenceSql": "SELECT nv.MaNV, nv.HoTen, nv.MaPB, nv.Luong FROM NHANVIEN nv WHERE nv.Luong > (SELECT AVG(nv2.Luong) FROM NHANVIEN nv2 WHERE nv2.MaPB = nv.MaPB);"
+    },
+    {
+      "id": "da-09",
+      "title": "Tăng lương 10% (trần 38.000.000) cho NV tham gia >= 2 đề án",
+      "difficulty": "medium",
+      "type": "dml",
+      "skills": [
+        "UPDATE",
+        "GROUP BY",
+        "CASE"
+      ],
+      "prompt": "Tăng Luong thêm 10% cho các nhân viên tham gia từ 2 đề án trở lên. Lương sau khi tăng không được vượt quá 38.000.000 đồng; nếu vượt đặt bằng 38.000.000 đồng.",
+      "referenceSql": "UPDATE NHANVIEN SET Luong = CASE WHEN Luong * 1.1 > 38000000 THEN 38000000 ELSE Luong * 1.1 END WHERE MaNV IN (SELECT MaNV FROM PHANCONG GROUP BY MaNV HAVING COUNT(DISTINCT MaDA) >= 2);",
+      "verifyTables": [
+        "NHANVIEN"
+      ]
+    },
+    {
+      "id": "da-10",
+      "title": "Xóa phân công của nhân viên phòng PB01 tại đề án ở Hà Nội",
+      "difficulty": "medium",
+      "type": "dml",
+      "skills": [
+        "DELETE",
+        "SUBQUERY"
+      ],
+      "prompt": "Xóa khỏi PHANCONG các dòng thuộc nhân viên phòng 'PB01' được phân công vào các đề án có DiaDiem = N'Hà Nội'.",
+      "referenceSql": "DELETE FROM PHANCONG WHERE MaNV IN (SELECT MaNV FROM NHANVIEN WHERE MaPB = 'PB01') AND MaDA IN (SELECT MaDA FROM DEAN WHERE DiaDiem = N'Hà Nội');",
+      "verifyTables": [
+        "PHANCONG"
+      ]
+    },
+    {
+      "id": "da-11",
+      "title": "Nhân viên tham gia đề án ở TP.HCM nhưng không ở Hà Nội",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "SET OPS",
+        "JOIN"
+      ],
+      "prompt": "Liệt kê MaNV, HoTen của nhân viên có tham gia đề án ở N'TP.HCM' nhưng không tham gia đề án nào ở N'Hà Nội'.",
+      "referenceSql": "SELECT nv.MaNV, nv.HoTen FROM NHANVIEN nv WHERE nv.MaNV IN (SELECT pc.MaNV FROM PHANCONG pc JOIN DEAN da ON pc.MaDA = da.MaDA WHERE da.DiaDiem = N'TP.HCM' EXCEPT SELECT pc.MaNV FROM PHANCONG pc JOIN DEAN da ON pc.MaDA = da.MaDA WHERE da.DiaDiem = N'Hà Nội');"
+    },
+    {
+      "id": "da-12",
+      "title": "Phòng ban có lương trung bình cao nhất (đồng hạng)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "TOP-N TIES",
+        "GROUP BY"
+      ],
+      "prompt": "Cho biết MaPB, TenPB của phòng ban có mức lương trung bình cao nhất (xử lý đồng hạng).",
+      "referenceSql": "SELECT TOP (1) WITH TIES pb.MaPB, pb.TenPB FROM PHONGBAN pb JOIN NHANVIEN nv ON pb.MaPB = nv.MaPB GROUP BY pb.MaPB, pb.TenPB ORDER BY AVG(nv.Luong) DESC;"
+    },
+    {
+      "id": "da-13",
+      "title": "Nhân viên có tổng thời gian phân công nhiều nhất (đồng hạng)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "TOP-N TIES",
+        "GROUP BY"
+      ],
+      "prompt": "Tìm MaNV, HoTen và tổng số giờ (TongGio) của nhân viên có tổng số giờ phân công lớn nhất (trả về tất cả nếu đồng hạng).",
+      "referenceSql": "SELECT TOP (1) WITH TIES nv.MaNV, nv.HoTen, SUM(pc.ThoiGian) AS TongGio FROM NHANVIEN nv JOIN PHANCONG pc ON nv.MaNV = pc.MaNV GROUP BY nv.MaNV, nv.HoTen ORDER BY SUM(pc.ThoiGian) DESC;"
+    },
+    {
+      "id": "da-14",
+      "title": "Nhân viên tham gia TẤT CẢ đề án của phòng PB01 (Phép chia)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "DIVISION",
+        "SUBQUERY"
+      ],
+      "prompt": "Tìm MaNV, HoTen của các nhân viên tham gia TẤT CẢ các đề án do phòng 'PB01' chủ trì.",
+      "referenceSql": "SELECT nv.MaNV, nv.HoTen FROM NHANVIEN nv WHERE NOT EXISTS (SELECT 1 FROM DEAN da WHERE da.MaPB = 'PB01' AND NOT EXISTS (SELECT 1 FROM PHANCONG pc WHERE pc.MaNV = nv.MaNV AND pc.MaDA = da.MaDA));"
+    },
+    {
+      "id": "da-15",
+      "title": "Xếp hạng lương nhân viên trong từng phòng ban (Window Function)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "WINDOW",
+        "CTE"
+      ],
+      "prompt": "Liệt kê MaPB, MaNV, HoTen, Luong của những nhân viên có mức lương cao thứ 2 trong từng phòng ban (dùng DENSE_RANK; nếu phòng chỉ có 1 mức lương thì không hiển thị).",
+      "referenceSql": "WITH Ranked AS (SELECT MaPB, MaNV, HoTen, Luong, DENSE_RANK() OVER (PARTITION BY MaPB ORDER BY Luong DESC) AS rk FROM NHANVIEN) SELECT MaPB, MaNV, HoTen, Luong FROM Ranked WHERE rk = 2;"
+    },
+    {
+      "id": "da-16",
+      "title": "Trigger giới hạn tổng giờ phân công của mỗi nhân viên <= 40 giờ",
+      "difficulty": "boss",
+      "type": "trigger",
+      "skills": [
+        "TRIGGER",
+        "MULTI-ROW",
+        "GROUP BY"
+      ],
+      "prompt": "Viết trigger trên PHANCONG khi INSERT hoặc UPDATE: đảm bảo ThoiGian > 0 và tổng ThoiGian phân công của mỗi nhân viên trên tất cả các đề án không được vượt quá 40.0 giờ. Nếu vi phạm, in thông báo và ROLLBACK TRANSACTION.",
+      "referenceSql": "CREATE TRIGGER trg_CheckTongGio ON PHANCONG AFTER INSERT, UPDATE AS BEGIN SET NOCOUNT ON; IF EXISTS (SELECT 1 FROM inserted WHERE ThoiGian <= 0) OR EXISTS (SELECT pc.MaNV FROM PHANCONG pc WHERE pc.MaNV IN (SELECT MaNV FROM inserted) GROUP BY pc.MaNV HAVING SUM(pc.ThoiGian) > 40.0) BEGIN PRINT N'Tổng thời gian phân công vượt quá 40 giờ hoặc không hợp lệ'; ROLLBACK TRANSACTION; RETURN; END PRINT N'Phân công thành công'; END;",
+      "triggerTests": [
+        {
+          "name": "valid_assign",
+          "sql": "INSERT INTO PHANCONG (MaNV, MaDA, ThoiGian) VALUES ('NV03', 'DA02', 10.0);",
+          "expectRollback": false,
+          "verifySql": "SELECT ThoiGian FROM PHANCONG WHERE MaNV = 'NV03' AND MaDA = 'DA02';"
+        },
+        {
+          "name": "invalid_over_40",
+          "sql": "INSERT INTO PHANCONG (MaNV, MaDA, ThoiGian) VALUES ('NV02', 'DA03', 10.0);",
+          "expectRollback": true,
+          "verifySql": "SELECT COUNT(*) FROM PHANCONG WHERE MaNV = 'NV02' AND MaDA = 'DA03';"
+        },
+        {
+          "name": "invalid_multirow_sum",
+          "sql": "INSERT INTO PHANCONG (MaNV, MaDA, ThoiGian) VALUES ('NV07', 'DA01', 25.0), ('NV07', 'DA02', 20.0);",
+          "expectRollback": true,
+          "verifySql": "SELECT COUNT(*) FROM PHANCONG WHERE MaNV = 'NV07';"
+        }
+      ]
+    },
+    {
+      "id": "da-17",
+      "title": "Nhân viên nữ có lương >= 18.000.000 kèm tên phòng ban",
+      "difficulty": "easy",
+      "type": "select",
+      "skills": [
+        "JOIN",
+        "WHERE"
+      ],
+      "prompt": "Liệt kê MaNV, HoTen, Luong, TenPB của các nhân viên có Phai = N'Nữ' và Luong >= 18.000.000.",
+      "referenceSql": "SELECT nv.MaNV, nv.HoTen, nv.Luong, pb.TenPB FROM NHANVIEN nv JOIN PHONGBAN pb ON nv.MaPB = pb.MaPB WHERE nv.Phai = N'Nữ' AND nv.Luong >= 18000000;"
+    },
+    {
+      "id": "da-18",
+      "title": "Thêm cột NGAYNHANCHUC kiểu DATE vào bảng PHONGBAN",
+      "difficulty": "easy",
+      "type": "ddl",
+      "skills": [
+        "DDL"
+      ],
+      "prompt": "Thêm cột NGAYNHANCHUC kiểu DATE vào bảng PHONGBAN.",
+      "referenceSql": "ALTER TABLE PHONGBAN ADD NGAYNHANCHUC DATE;",
+      "verify": {
+        "table": "PHONGBAN",
+        "column": "NGAYNHANCHUC",
+        "dataType": "date"
+      }
+    },
+    {
+      "id": "da-19",
+      "title": "Nhân viên tham gia đề án ở cả TP.HCM và Hà Nội",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "SET OPS",
+        "JOIN"
+      ],
+      "prompt": "Liệt kê MaNV, HoTen của các nhân viên vừa tham gia đề án có DiaDiem = N'TP.HCM' vừa tham gia đề án có DiaDiem = N'Hà Nội'.",
+      "referenceSql": "SELECT nv.MaNV, nv.HoTen FROM NHANVIEN nv WHERE nv.MaNV IN (SELECT pc.MaNV FROM PHANCONG pc JOIN DEAN da ON pc.MaDA = da.MaDA WHERE da.DiaDiem = N'TP.HCM' INTERSECT SELECT pc.MaNV FROM PHANCONG pc JOIN DEAN da ON pc.MaDA = da.MaDA WHERE da.DiaDiem = N'Hà Nội');"
+    },
+    {
+      "id": "da-20",
+      "title": "Số lượng thân nhân của từng nhân viên (kể cả nhân viên không có thân nhân)",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "JOIN",
+        "GROUP BY"
+      ],
+      "prompt": "Liệt kê MaNV, HoTen và số lượng thân nhân (SoTN) của TẤT CẢ các nhân viên trong công ty (nếu không có thân nhân thì SoTN = 0).",
+      "referenceSql": "SELECT nv.MaNV, nv.HoTen, COUNT(tn.TenTN) AS SoTN FROM NHANVIEN nv LEFT JOIN THANNHAN tn ON nv.MaNV = tn.MaNV GROUP BY nv.MaNV, nv.HoTen;"
+    },
+    {
+      "id": "da-21",
+      "title": "Nhân viên có lương cao hơn lương của người quản lý trực tiếp",
+      "difficulty": "medium",
+      "type": "select",
+      "skills": [
+        "SELF-JOIN",
+        "WHERE"
+      ],
+      "prompt": "Liệt kê MaNV, HoTen, Luong của các nhân viên có mức lương lớn hơn mức lương của người quản lý trực tiếp (MaNQL) của họ.",
+      "referenceSql": "SELECT nv.MaNV, nv.HoTen, nv.Luong FROM NHANVIEN nv JOIN NHANVIEN ql ON nv.MaNQL = ql.MaNV WHERE nv.Luong > ql.Luong;",
+      "hiddenSeedSql": "INSERT INTO NHANVIEN VALUES ('NV99', N'Chuyên gia AI', N'Nam', 50000000, 'NV01', 'PB01');"
+    },
+    {
+      "id": "da-22",
+      "title": "Đề án có nhiều nhân viên tham gia nhất (đồng hạng)",
+      "difficulty": "hard",
+      "type": "select",
+      "skills": [
+        "TOP-N TIES",
+        "GROUP BY"
+      ],
+      "prompt": "Tìm MaDA, TenDA và số lượng nhân viên tham gia (SoNV) của đề án có nhiều nhân viên tham gia nhất (xử lý đồng hạng).",
+      "referenceSql": "SELECT TOP (1) WITH TIES da.MaDA, da.TenDA, COUNT(pc.MaNV) AS SoNV FROM DEAN da JOIN PHANCONG pc ON da.MaDA = pc.MaDA GROUP BY da.MaDA, da.TenDA ORDER BY COUNT(pc.MaNV) DESC;"
+    },
+    {
+      "id": "da-23",
+      "title": "Xóa thân nhân của những nhân viên chưa tham gia đề án nào",
+      "difficulty": "medium",
+      "type": "dml",
+      "skills": [
+        "DELETE",
+        "ANTI-JOIN"
+      ],
+      "prompt": "Xóa khỏi THANNHAN các dòng thuộc những nhân viên chưa được phân công bất kỳ đề án nào trong bảng PHANCONG.",
+      "referenceSql": "DELETE FROM THANNHAN WHERE MaNV NOT IN (SELECT MaNV FROM PHANCONG);",
+      "verifyTables": [
+        "THANNHAN"
+      ],
+      "hiddenSeedSql": "INSERT INTO THANNHAN VALUES ('NV07', N'Đặng Minh Khôi', N'Em trai');"
+    },
+    {
+      "id": "da-24",
+      "title": "Trigger ngăn nhân viên có lương vượt quá lương người quản lý trực tiếp",
+      "difficulty": "boss",
+      "type": "trigger",
+      "skills": [
+        "TRIGGER",
+        "SELF-JOIN",
+        "MULTI-ROW"
+      ],
+      "prompt": "Viết trigger trên NHANVIEN khi INSERT hoặc UPDATE: nếu nhân viên có người quản lý (MaNQL IS NOT NULL) thì Luong của nhân viên không được lớn hơn Luong của người quản lý đó. Nếu vi phạm, in thông báo và ROLLBACK TRANSACTION.",
+      "referenceSql": "CREATE TRIGGER trg_CheckLuongNQL ON NHANVIEN AFTER INSERT, UPDATE AS BEGIN SET NOCOUNT ON; IF EXISTS (SELECT 1 FROM NHANVIEN nv JOIN NHANVIEN ql ON nv.MaNQL = ql.MaNV WHERE nv.Luong > ql.Luong AND (nv.MaNV IN (SELECT MaNV FROM inserted) OR ql.MaNV IN (SELECT MaNV FROM inserted))) BEGIN PRINT N'Lương nhân viên không được lớn hơn lương người quản lý'; ROLLBACK TRANSACTION; RETURN; END PRINT N'Cập nhật lương hợp lệ'; END;",
+      "triggerTests": [
+        {
+          "name": "valid_salary_update",
+          "sql": "UPDATE NHANVIEN SET Luong = 25000000 WHERE MaNV = 'NV02';",
+          "expectRollback": false,
+          "verifySql": "SELECT Luong FROM NHANVIEN WHERE MaNV = 'NV02';"
+        },
+        {
+          "name": "invalid_exceed_manager",
+          "sql": "UPDATE NHANVIEN SET Luong = 39000000 WHERE MaNV = 'NV02';",
+          "expectRollback": true,
+          "verifySql": "SELECT Luong FROM NHANVIEN WHERE MaNV = 'NV02';"
+        },
+        {
+          "name": "invalid_lower_manager_below_subordinate",
+          "sql": "UPDATE NHANVIEN SET Luong = 15000000 WHERE MaNV = 'NV01';",
+          "expectRollback": true,
+          "verifySql": "SELECT Luong FROM NHANVIEN WHERE MaNV = 'NV01';"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "sql-mastery-trainer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SQL Server (T-SQL) Mastery Trainer with multi-database curricula, safe sandbox execution, strict grading, skill matrix, and timed exam mode.",
+  "scripts": {
+    "dev": "concurrently -k -n API,WEB -c cyan,green \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "node --watch server/index.js",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client run build",
+    "start": "node server/index.js",
+    "verify-content": "node server/verifyAll.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

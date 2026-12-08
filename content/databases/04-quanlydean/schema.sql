@@ -1,0 +1,83 @@
+CREATE TABLE PHONGBAN (
+    MaPB      VARCHAR(10)   NOT NULL PRIMARY KEY,
+    TenPB     NVARCHAR(100) NOT NULL,
+    TrgPhong  VARCHAR(10)   NULL
+);
+GO
+
+CREATE TABLE NHANVIEN (
+    MaNV      VARCHAR(10)   NOT NULL PRIMARY KEY,
+    HoTen     NVARCHAR(100) NOT NULL,
+    Phai      NVARCHAR(10)  NOT NULL,
+    Luong     DECIMAL(12,0) NOT NULL,
+    MaNQL     VARCHAR(10)   NULL FOREIGN KEY REFERENCES NHANVIEN(MaNV),
+    MaPB      VARCHAR(10)   NOT NULL FOREIGN KEY REFERENCES PHONGBAN(MaPB)
+);
+GO
+
+CREATE TABLE DEAN (
+    MaDA      VARCHAR(10)   NOT NULL PRIMARY KEY,
+    TenDA     NVARCHAR(150) NOT NULL,
+    DiaDiem   NVARCHAR(100) NOT NULL,
+    MaPB      VARCHAR(10)   NOT NULL FOREIGN KEY REFERENCES PHONGBAN(MaPB)
+);
+GO
+
+CREATE TABLE PHANCONG (
+    MaNV      VARCHAR(10)   NOT NULL FOREIGN KEY REFERENCES NHANVIEN(MaNV),
+    MaDA      VARCHAR(10)   NOT NULL FOREIGN KEY REFERENCES DEAN(MaDA),
+    ThoiGian  DECIMAL(5,1)  NOT NULL,
+    CONSTRAINT PK_PHANCONG PRIMARY KEY (MaNV, MaDA)
+);
+GO
+
+CREATE TABLE THANNHAN (
+    MaNV      VARCHAR(10)   NOT NULL FOREIGN KEY REFERENCES NHANVIEN(MaNV),
+    TenTN     NVARCHAR(100) NOT NULL,
+    QuanHe    NVARCHAR(50)  NOT NULL,
+    CONSTRAINT PK_THANNHAN PRIMARY KEY (MaNV, TenTN)
+);
+GO
+
+INSERT INTO PHONGBAN VALUES
+('PB01', N'Nghiên cứu',  'NV01'),
+('PB02', N'Điều hành',   'NV04'),
+('PB03', N'Quản lý',     'NV06');
+GO
+
+INSERT INTO NHANVIEN VALUES
+('NV01', N'Nguyễn Hùng Mạnh', N'Nam', 35000000, NULL,   'PB01'),
+('NV02', N'Trần Thanh Tâm',   N'Nữ',  22000000, 'NV01', 'PB01'),
+('NV03', N'Lê Đức Huy',       N'Nam', 20000000, 'NV01', 'PB01'),
+('NV04', N'Phạm Hồng Sơn',    N'Nam', 32000000, NULL,   'PB02'),
+('NV05', N'Vũ Mai Anh',       N'Nữ',  18000000, 'NV04', 'PB02'),
+('NV06', N'Hoàng Quốc Việt',  N'Nam', 40000000, NULL,   'PB03'),
+('NV07', N'Đặng Minh Châu',   N'Nữ',  19000000, 'NV06', 'PB03');
+GO
+
+INSERT INTO DEAN VALUES
+('DA01', N'Hệ thống ERP',      N'TP.HCM', 'PB01'),
+('DA02', N'Ứng dụng Di động',  N'TP.HCM', 'PB01'),
+('DA03', N'Kho dữ liệu BI',    N'Hà Nội', 'PB01'),
+('DA04', N'Tối ưu vận hành',   N'Đà Nẵng','PB02'),
+('DA05', N'Chuyển đổi số',     N'Hà Nội', 'PB03');
+GO
+
+INSERT INTO PHANCONG VALUES
+('NV01', 'DA01', 15.0),
+('NV01', 'DA02', 10.0),
+('NV01', 'DA03', 10.0),
+('NV02', 'DA01', 20.0),
+('NV02', 'DA02', 15.0),
+('NV03', 'DA01', 25.0),
+('NV04', 'DA04', 20.0),
+('NV05', 'DA04', 30.0),
+('NV06', 'DA05', 15.0);
+GO
+
+INSERT INTO THANNHAN VALUES
+('NV01', N'Nguyễn Minh An',  N'Con trai'),
+('NV01', N'Lê Thị Lan',      N'Vợ'),
+('NV02', N'Trần Bảo Ngọc',   N'Con gái'),
+('NV04', N'Phạm Tuấn Kiệt',  N'Con trai');
+GO

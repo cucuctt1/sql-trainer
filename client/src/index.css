@@ -1,0 +1,73 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html, body, #root {
+    height: 100%;
+    overflow: hidden;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  button:focus-visible,
+  select:focus-visible,
+  input:focus-visible {
+    outline: 2px solid rgb(99 102 241 / 0.8);
+    outline-offset: 1px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes verdictEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-verdict {
+  animation: verdictEnter 180ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Subtle resize handle */
+.resizer-x {
+  width: 5px;
+  cursor: col-resize;
+  transition: background-color 150ms ease;
+}
+.resizer-x:hover,
+.resizer-x:active {
+  background-color: rgb(99 102 241 / 0.55);
+}
+
+.resizer-y {
+  height: 5px;
+  cursor: row-resize;
+  transition: background-color 150ms ease;
+}
+.resizer-y:hover,
+.resizer-y:active {
+  background-color: rgb(99 102 241 / 0.55);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(148 163 184 / 0.25);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(148 163 184 / 0.45);
+}
