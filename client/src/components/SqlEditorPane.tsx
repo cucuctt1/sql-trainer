@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import Editor, { OnMount } from '@monaco-editor/react';
+import type { OnMount } from '@monaco-editor/react';
+import type { TableMeta } from '../types';
+import { PracticeHistory } from './PracticeHistory';
+import { ResultGrid } from './ResultGrid';
 import {
   Play,
   Send,
@@ -22,12 +25,17 @@ import { OptimizationFeedback, RunResponse, VisualizeResponse } from '../types';
 import { QueryFlowVisualizer } from './QueryFlowVisualizer';
 import { QueryFlowCanvas } from './QueryFlowCanvas';
 
+const Editor = React.lazy(() => import('./LocalEditor'));
+
 interface Props {
+  hints?: string[];
   sql: string;
   onChange: (val: string) => void;
-  onRun: () => void;
+  onRun: (selection?: string, draft?: string) => void;
+  historyKey?: string;
+  tables?: TableMeta[];
   onVisualize?: () => void;
-  onSubmit?: () => void;
+  onSubmit?: (draft?: string) => void;
   onReset: () => void;
   onNextQuestion?: () => void;
   insertRequest?: { token: string; seq: number } | null;
@@ -41,12 +49,14 @@ interface Props {
   optimization?: OptimizationFeedback | null;
   submitLabel?: string;
   hideSubmit?: boolean;
+  readOnly?: boolean;
 }
 
 export const SqlEditorPane: React.FC<Props> = ({
   sql,
   onChange,
   onRun,
+  historyKey, tables,
   onVisualize,
   onSubmit,
   onReset,
@@ -58,10 +68,10 @@ export const SqlEditorPane: React.FC<Props> = ({
   submitting,
   runResult,
   traceResult = null,
-  verdict,
+  verdict, hints,
   optimization = null,
   submitLabel = 'Nộp bài',
-  hideSubmit = false,
+  hideSubmit = false, readOnly = false,
 }) => {
   const onRunRef = useRef(onRun);
   const onSubmitRef = useRef(onSubmit);
@@ -74,6 +84,16 @@ export const SqlEditorPane: React.FC<Props> = ({
   const [flowCanvasOpen, setFlowCanvasOpen] = useState(false);
   const [appliedSuggested, setAppliedSuggested] = useState(false);
 
+  const schema = useRef(tables);
+  schema.current = tables;
+  const provider = useRef<{ dispose(): void }>();
+  useEffect(() => () => provider.current?.dispose(), []);
+  const run = () => {
+    const editor = editorRef.current;
+    const selected = historyKey && editor?.getModel()?.getValueInRange(editor.getSelection()).trim();
+    setOutputTab('result');
+    onRunRef.current(selected || undefined, editor?.getValue());
+  };
   onRunRef.current = onRun;
   onSubmitRef.current = onSubmit;
 
@@ -92,13 +112,35 @@ export const SqlEditorPane: React.FC<Props> = ({
 
   const handleEditorMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
+    provider.current?.dispose();
+    if (historyKey) provider.current = monaco.languages.registerCompletionItemProvider('sql', {
+      triggerCharacters: ['.'],
+      provideCompletionItems(model: import('monaco-editor').editor.ITextModel, position: import('monaco-editor').Position) {
+        if (model !== editor.getModel()) return { suggestions: [] };
+        const word = model.getWordUntilPosition(position);
+        const range = new monaco.Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn);
+        const prefix = model.getLineContent(position.lineNumber).slice(0, word.startColumn - 1);
+        const qualifier = prefix.match(/(\w+)\.$/)?.[1]?.toLowerCase();
+        const kind = monaco.languages.CompletionItemKind;
+        const suggestions: import('monaco-editor').languages.CompletionItem[] = [];
+        for (const table of schema.current || []) {
+          if (qualifier && table.name.toLowerCase() !== qualifier) continue;
+          if (!qualifier) suggestions.push({ label: table.name, insertText: table.name, detail: table.note, range, kind: kind.Struct });
+          for (const column of table.columns) {
+            const name = column.split(/\s/)[0];
+            suggestions.push({ label: name, insertText: name, detail: table.name + ' · ' + column, range, kind: kind.Field });
+          }
+        }
+        return { suggestions };
+      },
+    });
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
-      onRunRef.current();
+      run();
     });
     editor.addCommand(
       monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter,
       () => {
-        if (onSubmitRef.current) onSubmitRef.current();
+        onSubmitRef.current?.(editor.getValue());
       }
     );
   };
@@ -148,8 +190,9 @@ export const SqlEditorPane: React.FC<Props> = ({
       className="flex flex-col h-full bg-white dark:bg-[#0B0E14] overflow-hidden"
     >
       {/* Toolbar */}
-      <div className="flex items-center justify-between px-3.5 py-2 bg-slate-50 dark:bg-[#0E121B] border-b border-slate-200 dark:border-slate-800/80 shrink-0 gap-2">
+      <div className="flex flex-wrap items-center justify-between px-3.5 py-2 bg-slate-50 dark:bg-[#0E121B] border-b border-slate-200 dark:border-slate-800/80 shrink-0 gap-2">
         <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+          {historyKey && <PracticeHistory storageKey={historyKey} sql={sql} restore={onChange} />}
           <Terminal className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
           <span className="font-semibold text-slate-800 dark:text-slate-200">T-SQL</span>
           <div className="hidden sm:flex items-center gap-1 ml-2 pl-2 border-l border-slate-200 dark:border-slate-800">
@@ -203,12 +246,9 @@ export const SqlEditorPane: React.FC<Props> = ({
           )}
 
           <button
-            onClick={() => {
-              setOutputTab('result');
-              onRun();
-            }}
+            onClick={run}
             disabled={running || submitting || visualizing}
-            title="Chạy thử trên sandbox (Ctrl+Enter)"
+            title={historyKey ? "Chạy phần bôi đen hoặc toàn bộ SQL (Ctrl+Enter)" : "Chạy thử (Ctrl+Enter)"}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 dark:bg-sky-600 hover:bg-slate-700 dark:hover:bg-sky-500 text-white disabled:opacity-50 transition shadow-sm"
           >
             {running ? (
@@ -221,7 +261,7 @@ export const SqlEditorPane: React.FC<Props> = ({
 
           {!hideSubmit && onSubmit && (
             <button
-              onClick={onSubmit}
+              onClick={() => onSubmit(editorRef.current?.getValue())}
               disabled={running || submitting || visualizing}
               title="Nộp bài chấm điểm (Ctrl+Shift+Enter)"
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-50 transition shadow-sm"
@@ -277,7 +317,14 @@ export const SqlEditorPane: React.FC<Props> = ({
             )}
           </div>
 
-          {/* ONLY shown when verdict === 'correct' */}
+          {verdict === 'wrong' && hints?.length ? (
+            <details key={sql} className="px-4 pb-3 text-xs text-rose-800 dark:text-rose-200">
+              <summary className="cursor-pointer font-semibold">Phân tích lỗi</summary>
+              <ul className="mt-2 space-y-1 max-h-28 overflow-auto list-disc pl-4 break-words">
+                {hints.map(hint => <li key={hint}>{hint}</li>)}
+              </ul>
+            </details>
+          ) : null}
           {verdict === 'correct' && optimization && (
             <div className="px-4 pb-3">
               {!optimization.hasOptimization ? (
@@ -329,6 +376,7 @@ export const SqlEditorPane: React.FC<Props> = ({
 
       {/* Editor Area */}
       <div className="flex-1 min-h-[130px] overflow-hidden">
+        <React.Suspense fallback={<div className="p-4 text-xs">Đang mở trình soạn thảo…</div>}>
         <Editor
           height="100%"
           defaultLanguage="sql"
@@ -336,7 +384,9 @@ export const SqlEditorPane: React.FC<Props> = ({
           value={sql}
           onChange={(v) => onChange(v || '')}
           onMount={handleEditorMount}
+          path={historyKey}
           options={{
+            readOnly,
             fontSize,
             lineHeight: Math.round(fontSize * 1.55),
             fontFamily: 'JetBrains Mono, Cascadia Code, Consolas, monospace',
@@ -351,6 +401,7 @@ export const SqlEditorPane: React.FC<Props> = ({
             automaticLayout: true,
           }}
         />
+        </React.Suspense>
       </div>
 
       {/* Draggable Vertical Splitter */}
@@ -436,7 +487,7 @@ export const SqlEditorPane: React.FC<Props> = ({
             ) : !runResult ? (
               <div className="h-full flex flex-col items-center justify-center text-center text-slate-400 dark:text-slate-500 font-sans space-y-1">
                 <p className="text-xs">
-                  Nhấn <strong className="text-slate-600 dark:text-slate-300">Chạy thử</strong> (Ctrl+Enter) để xem kết quả, hoặc{' '}
+                  Nhấn <strong className="text-slate-600 dark:text-slate-300">Chạy thử</strong> (Ctrl+Enter){historyKey && " để chạy phần bôi đen hoặc toàn bộ SQL"} để xem kết quả, hoặc{' '}
                   <strong className="text-slate-600 dark:text-slate-300">Luồng (Flow)</strong> để xem sơ đồ dữ liệu từng bước.
                 </p>
                 {!hideSubmit && (
@@ -466,59 +517,7 @@ export const SqlEditorPane: React.FC<Props> = ({
                   </div>
                 ) : (
                   runResult.resultSets.map((rs, rsIdx) => (
-                    <div
-                      key={rsIdx}
-                      className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg bg-white dark:bg-[#111622]"
-                    >
-                      <table className="w-full text-left border-collapse tabular-nums">
-                        <thead>
-                          <tr className="bg-slate-100 dark:bg-[#0E121B] text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
-                            {rs.columns.map((c, cIdx) => (
-                              <th
-                                key={cIdx}
-                                className="px-3 py-2 font-semibold whitespace-nowrap border-r border-slate-200/70 dark:border-slate-800/70 last:border-r-0"
-                              >
-                                {c}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-200/60 dark:divide-slate-800/60">
-                          {rs.rows.length === 0 ? (
-                            <tr>
-                              <td
-                                colSpan={rs.columns.length}
-                                className="px-3 py-5 text-center text-slate-400 font-sans"
-                              >
-                                (0 dòng trả về)
-                              </td>
-                            </tr>
-                          ) : (
-                            rs.rows.map((row, rIdx) => (
-                              <tr
-                                key={rIdx}
-                                className="hover:bg-slate-50 dark:hover:bg-[#161C2C]/80 transition-colors"
-                              >
-                                {row.map((cell, cIdx) => (
-                                  <td
-                                    key={cIdx}
-                                    className="px-3 py-1.5 whitespace-nowrap border-r border-slate-200/40 dark:border-slate-800/40 last:border-r-0 text-slate-800 dark:text-slate-200"
-                                  >
-                                    {cell === null ? (
-                                      <span className="italic text-slate-400 dark:text-slate-500">
-                                        NULL
-                                      </span>
-                                    ) : (
-                                      String(cell)
-                                    )}
-                                  </td>
-                                ))}
-                              </tr>
-                            ))
-                          )}
-                        </tbody>
-                      </table>
-                    </div>
+                    <ResultGrid key={rsIdx} result={rs} />
                   ))
                 )}
               </div>

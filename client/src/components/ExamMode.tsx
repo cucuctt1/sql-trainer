@@ -28,6 +28,25 @@ import { ProblemPane } from './ProblemPane';
 import { SqlEditorPane } from './SqlEditorPane';
 import { DifficultyBadge, TypeBadge } from './badges';
 
+const examKey = 'sql-trainer.active-exam';
+interface SavedExam {
+  session: ExamSession;
+  deadline: number;
+  activeIdx: number;
+  answers: Record<string, string>;
+  flagged: Record<string, boolean>;
+}
+
+function restoreExam(databases: DatabasePack[]): SavedExam | null {
+  try {
+    const saved: SavedExam = JSON.parse(sessionStorage.getItem(examKey) || 'null');
+    const db = databases.find(d => d.id === saved?.session?.dbId);
+    if (!db || !Number.isFinite(saved.deadline) || !saved.session.questions[saved.activeIdx]) return null;
+    if (!saved.session.questions.every(q => db.questions.some(item => item.id === q.id))) return null;
+    return saved;
+  } catch { return null; }
+}
+
 interface Props {
   databases: DatabasePack[];
   exams: ExamMeta[];
@@ -46,11 +65,19 @@ export const ExamMode: React.FC<Props> = ({
   const [selectedDbId, setSelectedDbId] = useState(databases[0]?.id || '');
   const [bankDbFilter, setBankDbFilter] = useState<string>('all');
   const [bankLevelFilter, setBankLevelFilter] = useState<string>('all');
-  const [session, setSession] = useState<ExamSession | null>(null);
-  const [activeIdx, setActiveIdx] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [flagged, setFlagged] = useState<Record<string, boolean>>({});
-  const [secondsLeft, setSecondsLeft] = useState(90 * 60);
+  const [minutes, setMinutes] = useState(90);
+  const [difficulty, setDifficulty] = useState('');
+  const [skill, setSkill] = useState('');
+  const [count, setCount] = useState(5);
+  const [saved] = useState(() => restoreExam(databases));
+  const [deadline, setDeadline] = useState(saved?.deadline || 0);
+  const [failure, setFailure] = useState('');
+  const autoSent = React.useRef(false);
+  const [session, setSession] = useState<ExamSession | null>(saved?.session || null);
+  const [activeIdx, setActiveIdx] = useState(saved?.activeIdx || 0);
+  const [answers, setAnswers] = useState<Record<string, string>>(saved?.answers || {});
+  const [flagged, setFlagged] = useState<Record<string, boolean>>(saved?.flagged || {});
+  const [secondsLeft, setSecondsLeft] = useState(() => Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
   const [running, setRunning] = useState(false);
   const [runResult, setRunResult] = useState<RunResponse | null>(null);
   const [grading, setGrading] = useState(false);
@@ -58,23 +85,31 @@ export const ExamMode: React.FC<Props> = ({
   const [previewTables, setPreviewTables] = useState<Record<string, ResultSet> | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [startingId, setStartingId] = useState<string | null>(null);
-  const [insertReq, setInsertReq] = useState<{ token: string; seq: number } | null>(null);
+  const [insertReq, setInsertReq] = useState<{ token: string; seq: number; question: string } | null>(null);
 
+  React.useEffect(() => {
+    try {
+      if (session && !gradeResult) {
+        sessionStorage.setItem(examKey, JSON.stringify({session, deadline, activeIdx, answers, flagged}));
+      } else sessionStorage.removeItem(examKey);
+    } catch { /* Continue the current exam if the browser cannot save a snapshot. */ }
+  }, [session, deadline, activeIdx, answers, flagged, gradeResult]);
+
+  React.useEffect(() => setInsertReq(null), [activeIdx]);
   const activeDb = databases.find((d) => d.id === (session?.dbId || selectedDbId)) || databases[0];
 
   React.useEffect(() => {
     if (!session || gradeResult) return;
-    const timer = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    const tick = () => setSecondsLeft(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+    tick();
+    const timer = setInterval(tick, 500);
     return () => clearInterval(timer);
-  }, [session, gradeResult]);
+  }, [session, gradeResult, deadline]);
+
+  const pool = (activeDb?.questions || []).filter(q =>
+    (!difficulty || q.difficulty === difficulty) && (!skill || q.skills.includes(skill)));
+  const custom = Boolean(difficulty || skill);
+  const topics = Array.from(new Set(activeDb?.questions.flatMap(q => q.skills))).sort();
 
   const bestScoreByExam = useMemo(() => {
     const map = new Map<string, { correct: number; total: number }>();
@@ -97,6 +132,10 @@ export const ExamMode: React.FC<Props> = ({
   }, [exams, bankDbFilter, bankLevelFilter]);
 
   const beginSession = (ex: ExamSession) => {
+    setFailure('');
+    setDeadline(Date.now() + ex.durationMinutes * 60000);
+    autoSent.current = false;
+    setInsertReq(null);
     setSession(ex);
     setActiveIdx(0);
     setAnswers({});
@@ -121,8 +160,19 @@ export const ExamMode: React.FC<Props> = ({
     if (!selectedDbId) return;
     setStartingId('__random__');
     try {
-      const ex = await api.generateExam(selectedDbId);
-      beginSession(ex);
+      if (custom) {
+        const shuffled = [...pool];
+        for (let i = shuffled.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+        }
+        beginSession({ dbId: selectedDbId, dbName: activeDb.name, durationMinutes: minutes,
+          examTitle: [activeDb.shortName, skill, difficulty].filter(Boolean).join(' · '),
+          questions: shuffled.slice(0, count) });
+      } else {
+        const ex = await api.generateExam(selectedDbId);
+        beginSession({ ...ex, durationMinutes: minutes });
+      }
     } finally {
       setStartingId(null);
     }
@@ -139,28 +189,29 @@ export const ExamMode: React.FC<Props> = ({
     }
   };
 
-  const handleRun = async () => {
-    if (!session) return;
+  const handleRun = async (_selection?: string, draft?: string) => {
+    if (!session || grading || running || Date.now() >= deadline) return;
     const q = session.questions[activeIdx];
     setRunning(true);
     try {
-      const res = await api.runSql(session.dbId, answers[q.id] || '');
+      const res = await api.runSql(session.dbId, draft ?? answers[q.id] ?? '');
       setRunResult(res);
     } finally {
       setRunning(false);
     }
   };
 
-  const handleFinishExam = async () => {
-    if (!session) return;
+  const handleFinishExam = async (automatic = false) => {
+    if (!session || grading || gradeResult) return;
     const answeredCount = session.questions.filter((q) => (answers[q.id] || '').trim()).length;
     if (
-      !window.confirm(
+      !automatic && secondsLeft > 0 && !window.confirm(
         `Bạn đã viết bài cho ${answeredCount}/${session.questions.length} câu. Xác nhận nộp toàn bộ bài thi để chấm Đúng/Sai?`
       )
     ) {
       return;
     }
+    setFailure('');
     setGrading(true);
     try {
       const payload = session.questions.map((q) => ({
@@ -178,12 +229,22 @@ export const ExamMode: React.FC<Props> = ({
         date: Date.now(),
         correctCount: res.correctCount,
         total: res.total,
+        missed: res.results.filter(r => r.verdict === 'wrong').map(r => r.questionId),
         timeSpentSeconds: session.durationMinutes * 60 - secondsLeft,
       });
+    } catch {
+      setFailure('Không thể chấm bài. Bài làm vẫn còn, hãy nộp lại.');
     } finally {
       setGrading(false);
     }
   };
+
+  React.useEffect(() => {
+    if (session && !gradeResult && !grading && secondsLeft === 0 && !autoSent.current) {
+      autoSent.current = true;
+      void handleFinishExam(true);
+    }
+  }, [secondsLeft, session, gradeResult, grading]);
 
   const formatTime = (sec: number) => {
     const m = Math.floor(sec / 60);
@@ -212,7 +273,7 @@ export const ExamMode: React.FC<Props> = ({
                 Ngân hàng Đề Thi Thử ({exams.length} đề chuẩn)
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Mỗi đề 90 phút gồm 9 câu chuẩn cấu trúc thi thực tế (UPDATE, DELETE, ALTER, TRIGGER và 5 câu SELECT Dễ → Khó).
+                Chọn chủ đề hoặc độ khó để tạo đề riêng. Đề chuẩn giữ nguyên thời lượng. Hết giờ, bài được nộp tự động.
               </p>
             </div>
 
@@ -220,7 +281,7 @@ export const ExamMode: React.FC<Props> = ({
             <div className="flex items-center gap-2 flex-wrap">
               <select
                 value={selectedDbId}
-                onChange={(e) => setSelectedDbId(e.target.value)}
+                onChange={(e) => { setSelectedDbId(e.target.value); setSkill(''); }}
                 className="bg-white dark:bg-[#111622] border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 text-xs font-medium rounded-lg px-3 py-2 focus:outline-none focus:border-indigo-500"
               >
                 {databases.map((db) => (
@@ -229,9 +290,26 @@ export const ExamMode: React.FC<Props> = ({
                   </option>
                 ))}
               </select>
+              <div className="flex flex-wrap gap-2 text-xs text-slate-800 dark:text-slate-200 [&_select]:rounded-lg [&_select]:p-2 [&_select]:bg-slate-100 dark:[&_select]:bg-slate-800">
+                <select aria-label="Chủ đề" value={skill} onChange={e => setSkill(e.target.value)}>
+                  <option value="">Mọi chủ đề</option>
+                  {topics.map(topic => <option key={topic}>{topic}</option>)}
+                </select>
+                <select aria-label="Độ khó" value={difficulty} onChange={e => setDifficulty(e.target.value)}>
+                  <option value="">Mọi mức độ</option>
+                  <option value="easy">Dễ</option><option value="medium">Vừa</option>
+                  <option value="hard">Khó</option><option value="boss">Boss</option>
+                </select>
+                {custom && <select aria-label="Số câu" value={count} onChange={e => setCount(Number(e.target.value))}>
+                  {[1,3,5,9,15].map(n => <option key={n} value={n}>Tối đa {n} câu</option>)}
+                </select>}
+                <select aria-label="Thời lượng" value={minutes} onChange={e => setMinutes(Number(e.target.value))}>
+                  {[5,15,30,45,60,90,120].map(n => <option key={n} value={n}>{n} phút</option>)}
+                </select>
+              </div>
               <button
                 onClick={handleStartRandom}
-                disabled={startingId !== null}
+                disabled={startingId !== null || !pool.length}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition disabled:opacity-50 shadow-sm"
               >
                 {startingId === '__random__' ? (
@@ -239,7 +317,7 @@ export const ExamMode: React.FC<Props> = ({
                 ) : (
                   <Shuffle className="w-3.5 h-3.5" />
                 )}
-                Sinh đề ngẫu nhiên
+                {custom ? (pool.length ? 'Bắt đầu · ' + Math.min(pool.length, count) + ' câu' : 'Không có câu phù hợp') : 'Sinh đề ngẫu nhiên'}
               </button>
             </div>
           </div>
@@ -393,6 +471,12 @@ export const ExamMode: React.FC<Props> = ({
                     <div className="text-sm font-medium text-slate-900 dark:text-slate-100 truncate">
                       {q.title}
                     </div>
+                    <details className="text-xs text-slate-600 dark:text-slate-300">
+                      <summary className="cursor-pointer text-indigo-600 dark:text-indigo-300">Xem lại bài làm</summary>
+                      <p className="my-2">{q.prompt}</p>
+                      <pre className="p-2 rounded bg-slate-500/10 whitespace-pre-wrap break-words">{answers[q.id] || 'Chưa trả lời'}</pre>
+                      {r?.hints?.map(hint => <p key={hint} className="mt-2 break-words">{hint}</p>)}
+                    </details>
                   </div>
                   <div
                     className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold border ${
@@ -489,7 +573,7 @@ export const ExamMode: React.FC<Props> = ({
           </div>
 
           <button
-            onClick={handleFinishExam}
+            onClick={() => void handleFinishExam()}
             disabled={grading}
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition disabled:opacity-50 shadow-sm"
           >
@@ -507,6 +591,7 @@ export const ExamMode: React.FC<Props> = ({
                 setSession(null);
               }
             }}
+            disabled={grading}
             title="Thoát chế độ thi"
             className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition"
           >
@@ -515,12 +600,14 @@ export const ExamMode: React.FC<Props> = ({
         </div>
       </div>
 
+      {failure && <div role="alert" className="text-xs p-2 text-rose-600 dark:text-rose-300">{failure}</div>}
       {/* Split Workspace */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
         <div className="lg:col-span-5 h-full overflow-hidden border-r border-slate-200 dark:border-slate-800/80">
           {activeDb && (
             <ProblemPane
               db={activeDb}
+              sql={answers[currentQ.id] || ''}
               question={currentQ}
               questionIndex={activeIdx}
               totalQuestions={session.questions.length}
@@ -540,7 +627,7 @@ export const ExamMode: React.FC<Props> = ({
                     }
                   : undefined
               }
-              onInsertToken={(token) => setInsertReq({ token, seq: Date.now() })}
+              onInsertToken={(token) => Date.now() < deadline && !grading && setInsertReq({ token, seq: Date.now(), question: currentQ.id })}
               previewTables={previewTables}
               loadingPreview={loadingPreview}
               onLoadPreview={handleLoadPreview}
@@ -549,14 +636,16 @@ export const ExamMode: React.FC<Props> = ({
         </div>
         <div className="lg:col-span-7 h-full overflow-hidden">
           <SqlEditorPane
+            key={currentQ.id}
+            readOnly={grading || secondsLeft === 0}
             sql={answers[currentQ.id] || ''}
-            onChange={(val) => setAnswers((prev) => ({ ...prev, [currentQ.id]: val }))}
+            onChange={(val) => Date.now() < deadline && !grading && setAnswers((prev) => ({ ...prev, [currentQ.id]: val }))}
             onRun={handleRun}
-            onReset={() => setAnswers((prev) => ({ ...prev, [currentQ.id]: '' }))}
-            insertRequest={insertReq}
+            onReset={() => Date.now() < deadline && !grading && setAnswers((prev) => ({ ...prev, [currentQ.id]: '' }))}
+            insertRequest={insertReq?.question === currentQ.id ? insertReq : null}
             theme={theme}
             running={running}
-            submitting={false}
+            submitting={grading || secondsLeft === 0}
             runResult={runResult}
             verdict={null}
             hideSubmit

@@ -54,7 +54,7 @@ export const QueryFlowVisualizer: React.FC<Props> = ({
   const nodes = trace?.nodes || [];
   const branchNodes = useMemo(() => nodes.filter((n) => n.lane === 'branch'), [nodes]);
   const mainNodes = useMemo(() => nodes.filter((n) => n.lane === 'main'), [nodes]);
-  const orderedIds = useMemo(() => [...branchNodes, ...mainNodes].map((n) => n.id), [branchNodes, mainNodes]);
+  const orderedIds = useMemo(() => nodes.map((n) => n.id), [nodes]);
 
   // Group branch nodes by branchGroup so each CTE/Subquery renders as its own sequential mini-pipeline
   const branchGroups = useMemo(() => {
@@ -99,11 +99,10 @@ export const QueryFlowVisualizer: React.FC<Props> = ({
   const [selectedId, setSelectedId] = useState<string>('');
   const [autoPlay, setAutoPlay] = useState(false);
 
-  // Select first main node when trace updates
+  // Follow the trace in evaluation order, including nested branches.
   useEffect(() => {
     setAutoPlay(false);
-    const firstMain = nodes.find((n) => n.lane === 'main') || nodes[0];
-    setSelectedId(firstMain ? firstMain.id : '');
+    setSelectedId(nodes[0]?.id || '');
   }, [trace]);
 
   // Auto-step animation
@@ -243,7 +242,7 @@ export const QueryFlowVisualizer: React.FC<Props> = ({
             </div>
             <div className="space-y-2">
               {branchGroups.map((group) => {
-                const targetNode = mainNodes.find((m) => m.id === group.targetNodeId);
+                const targetNode = nodes.find((m) => m.id === group.targetNodeId);
                 const isGroupActive =
                   selectedNode?.branchGroup === group.groupId ||
                   (targetNode && selectedNode?.id === targetNode.id);
@@ -276,7 +275,9 @@ export const QueryFlowVisualizer: React.FC<Props> = ({
                           className="inline-flex items-center gap-1 text-[10px] font-medium text-violet-600 dark:text-violet-300 hover:underline"
                         >
                           <CornerDownRight className="w-3 h-3" />
-                          Nạp vào Bước {targetNode.stepNumber} ({targetNode.stage})
+                          Nạp vào {targetNode.lane === 'branch'
+                            ? `${targetNode.branchTitle} · B${targetNode.branchStepNumber}`
+                            : `Bước ${targetNode.stepNumber}`} ({targetNode.stage})
                         </button>
                       )}
                     </div>

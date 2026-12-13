@@ -9,11 +9,13 @@ import {
   Check,
   Sparkles,
 } from 'lucide-react';
+import { JoinExplorer } from './JoinExplorer';
 import { DatabasePack, Question, ResultSet } from '../types';
 import { DifficultyBadge, TypeBadge } from './badges';
 
 interface Props {
   db: DatabasePack;
+  sql?: string;
   question: Question;
   questionIndex?: number;
   totalQuestions?: number;
@@ -26,7 +28,7 @@ interface Props {
 }
 
 export const ProblemPane: React.FC<Props> = ({
-  db,
+  db, sql = '',
   question,
   questionIndex,
   totalQuestions,
@@ -153,6 +155,11 @@ export const ProblemPane: React.FC<Props> = ({
               {question.prompt}
             </div>
 
+            {question.skills.includes('DIVISION') && (
+              <p className="rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+                Phép chia · Không dùng GROUP BY hoặc HAVING, kể cả trong truy vấn con.
+              </p>
+            )}
             {/* Skill tags */}
             <div className="flex flex-wrap items-center gap-1.5">
               {question.skills.map((s) => (
@@ -232,9 +239,16 @@ export const ProblemPane: React.FC<Props> = ({
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed max-w-[65ch]">
               {db.description}
             </p>
+            <JoinExplorer key={db.id} db={db} insert={onInsertToken} />
             <div className="divide-y divide-slate-200 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-slate-50/50 dark:bg-[#0E121B]">
               {db.tables.map((t) => (
                 <div key={t.name} className="p-3.5 space-y-2">
+                  <div className="flex gap-2 items-center text-xs">
+                    {sql.toUpperCase().split(/\W+/).includes(t.name.toUpperCase()) &&
+                      <span className="text-emerald-600 dark:text-emerald-300">Đang dùng trong SQL</span>}
+                    <button className="ml-auto text-indigo-600 dark:text-indigo-300 hover:underline"
+                      onClick={() => { setSelectedTable(t.name); handleOpenData(); }}>Xem dữ liệu {t.name}</button>
+                  </div>
                   <div className="flex items-center justify-between gap-2">
                     <button
                       onClick={() => handleTokenClick(t.name)}

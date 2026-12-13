@@ -1,3 +1,4 @@
+import { remember } from './components/PracticeHistory';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Database,
@@ -43,7 +44,7 @@ import { DIFFICULTY_META } from './components/badges';
 type Mode = 'practice' | 'mastery' | 'exam';
 
 export default function App() {
-  const [mode, setMode] = useState<Mode>('practice');
+  const [mode, setMode] = useState<Mode>(() => sessionStorage.getItem('sql-trainer.active-exam') ? 'exam' : 'practice');
   const [databases, setDatabases] = useState<DatabasePack[]>([]);
   const [exams, setExams] = useState<ExamMeta[]>([]);
   const [health, setHealth] = useState<HealthResponse | null>(null);
@@ -55,6 +56,7 @@ export default function App() {
   const [submitting, setSubmitting] = useState(false);
   const [runResult, setRunResult] = useState<RunResponse | null>(null);
   const [traceResult, setTraceResult] = useState<VisualizeResponse | null>(null);
+  const [hints, setHints] = useState<string[]>([]);
   const [verdict, setVerdict] = useState<'correct' | 'wrong' | null>(null);
   const [optimization, setOptimization] = useState<OptimizationFeedback | null>(null);
   const [previewCache, setPreviewCache] = useState<Record<string, Record<string, ResultSet>>>({});
@@ -115,10 +117,10 @@ export default function App() {
     api.getDatabases().then(({ databases: dbs }) => {
       setDatabases(dbs);
       if (dbs.length > 0) {
-        const firstDb = dbs[0];
+        const firstDb = dbs.find(db => db.id === localStorage.getItem('practice.db')) || dbs[0];
         setActiveDbId(firstDb.id);
         if (firstDb.questions.length > 0) {
-          const firstQ = firstDb.questions[0];
+          const firstQ = firstDb.questions.find(q => q.id === localStorage.getItem('practice.question')) || firstDb.questions[0];
           setActiveQuestionId(firstQ.id);
           setSql(loadProgress().questions[firstQ.id]?.lastSql || '');
         }
@@ -143,9 +145,19 @@ export default function App() {
     ? sortedDbQuestions.findIndex((q) => q.id === activeQuestion.id)
     : -1;
 
+  const historyKey = 'practice.history.' + activeDbId + '.' + activeQuestionId;
+  const revision = useRef(0);
+  useEffect(() => {
+    if (!activeQuestionId) return;
+    localStorage.setItem('practice.db', activeDbId);
+    localStorage.setItem('practice.question', activeQuestionId);
+    setInsertReq(null);
+  }, [activeDbId, activeQuestionId]);
+
   const reviewCount = Object.values(progress.questions).filter((p) => p.needsReview).length;
 
   const handleSelectDb = (dbId: string) => {
+    revision.current++;
     setActiveDbId(dbId);
     const db = databases.find((d) => d.id === dbId);
     if (db && db.questions.length > 0) {
@@ -165,6 +177,7 @@ export default function App() {
   };
 
   const handleSelectQuestion = (q: Question) => {
+    revision.current++;
     setActiveQuestionId(q.id);
     setSql(progress.questions[q.id]?.lastSql || '');
     setRunResult(null);
@@ -174,6 +187,7 @@ export default function App() {
   };
 
   const handleJumpToQuestion = (dbId: string, q: Question) => {
+    revision.current++;
     setActiveDbId(dbId);
     setActiveQuestionId(q.id);
     setSql(progress.questions[q.id]?.lastSql || '');
@@ -185,21 +199,32 @@ export default function App() {
   };
 
   const handleSqlChange = (val: string) => {
+    revision.current++;
+    setVerdict(null);
+    setOptimization(null);
+    setTraceResult(null);
     setSql(val);
     if (activeQuestion) {
       setProgress((prev) => saveDraftSql(prev, activeQuestion.id, val));
     }
   };
 
-  const handleRun = async () => {
+  const handleRun = async (selection?: string, draft = sql) => {
+    const query = selection || draft;
     if (!activeDb) return;
+    if (running || submitting || visualizing) return;
+    const version = revision.current;
+    remember(historyKey, draft, selection ? 'Chạy vùng chọn' : 'Chạy thử');
+    setRunResult(null);
     setRunning(true);
     setVerdict(null);
     setOptimization(null);
     try {
-      const res = await api.runSql(activeDb.id, sql);
+      const res = await api.runSql(activeDb.id, query);
+      if (version !== revision.current) return;
       setRunResult(res);
     } catch (err: any) {
+      if (version !== revision.current) return;
       setRunResult({
         ok: false,
         error: err?.message || 'Lỗi kết nối API.',
@@ -214,29 +239,37 @@ export default function App() {
 
   const handleVisualize = async () => {
     if (!activeDb) return;
+    const version = revision.current;
+    remember(historyKey, sql, 'Luồng');
     setVisualizing(true);
     try {
       const res = await api.visualizeSql(activeDb.id, sql);
-      setTraceResult(res);
+      if (version === revision.current) setTraceResult(res);
     } catch (err: any) {
-      setTraceResult({ ok: false, error: err?.message || 'Lỗi phân tích luồng.' });
+      if (version === revision.current) setTraceResult({ ok: false, error: err?.message || 'Lỗi phân tích luồng.' });
     } finally {
       setVisualizing(false);
     }
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (draft = sql) => {
     if (!activeDb || !activeQuestion) return;
+    if (running || submitting || visualizing) return;
+    const version = revision.current;
+    remember(historyKey, draft, 'Nộp bài');
     setSubmitting(true);
     setVerdict(null);
     setOptimization(null);
     try {
-      const res = await api.submitSql(activeDb.id, activeQuestion.id, sql);
+      const res = await api.submitSql(activeDb.id, activeQuestion.id, draft);
+      if (version !== revision.current) return;
+      setHints(res.hints || ['Chạy thử để kiểm tra lỗi SQL và đối chiếu kết quả với yêu cầu đề bài.']);
       setVerdict(res.verdict);
       setOptimization(res.verdict === 'correct' ? res.optimization || null : null);
-      setProgress((prev) => recordSubmission(prev, activeQuestion.id, res.verdict, sql));
+      setProgress((prev) => recordSubmission(prev, activeQuestion.id, res.verdict, draft));
     } catch {
-      setVerdict('wrong');
+      if (version !== revision.current) return;
+      setRunResult({ ok: false, error: 'Không thể chấm bài. Kiểm tra kết nối rồi nộp lại.', messages: [], resultSets: [], rowsAffected: 0 });
       setOptimization(null);
     } finally {
       setSubmitting(false);
@@ -425,6 +458,7 @@ export default function App() {
                 className="h-full overflow-hidden shrink-0"
               >
                 <ProblemPane
+                  sql={sql}
                   db={activeDb}
                   question={activeQuestion}
                   questionIndex={activeQuestionIdx}
@@ -446,12 +480,15 @@ export default function App() {
 
               <div className="flex-1 h-full overflow-hidden min-w-0">
                 <SqlEditorPane
+                  historyKey={historyKey}
+                  tables={activeDb.tables}
                   sql={sql}
                   onChange={handleSqlChange}
                   onRun={handleRun}
                   onVisualize={handleVisualize}
                   onSubmit={handleSubmit}
                   onReset={() => {
+                    remember(historyKey, sql, 'Trước khi xóa');
                     handleSqlChange('');
                     setRunResult(null);
                     setTraceResult(null);
@@ -466,6 +503,7 @@ export default function App() {
                   submitting={submitting}
                   runResult={runResult}
                   traceResult={traceResult}
+                  hints={hints}
                   verdict={verdict}
                   optimization={optimization}
                 />
@@ -483,7 +521,8 @@ export default function App() {
           />
         )}
 
-        {mode === 'exam' && databases.length > 0 && (
+        {databases.length > 0 && (
+          <div className={mode === 'exam' ? 'h-full' : 'hidden'}>
           <ExamMode
             databases={databases}
             exams={exams}
@@ -491,6 +530,7 @@ export default function App() {
             theme={theme}
             onExamCompleted={handleExamCompleted}
           />
+          </div>
         )}
       </main>
     </div>

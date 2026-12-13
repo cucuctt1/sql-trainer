@@ -80,7 +80,7 @@ function extractCtes(sql) {
 }
 
 // Find top-level (depth 0, outside quotes) keyword positions
-function findTopLevelKeywords(sql) {
+function findTopLevelKeywords(sql, predicates = false) {
   const keywords = [];
   let depth = 0;
   let inStr = false;
@@ -124,7 +124,9 @@ function findTopLevelKeywords(sql) {
         i += multi[0].length;
         continue;
       }
-      const single = rest.match(/^(SELECT|FROM|WHERE|HAVING|UNION|INTERSECT|EXCEPT)\b/i);
+      const single = predicates
+        ? rest.match(/^(AND|OR|BETWEEN|CASE)\b/i)
+        : rest.match(/^(SELECT|FROM|WHERE|HAVING|UNION|INTERSECT|EXCEPT)\b/i);
       if (single) {
         keywords.push({
           kw: single[1].toUpperCase(),
@@ -259,6 +261,8 @@ function extractSubqueries(clause, defaultKind = 'SUBQUERY') {
           }
 
           branches.push({ kind, label, sql: inner });
+        } else {
+          branches.push(...extractSubqueries(inner, defaultKind));
         }
         i = closeIdx + 1;
         continue;
@@ -294,6 +298,20 @@ function parseSelectClauses(sql) {
   };
 }
 
+function branchPredicates(where) {
+  // Preserve compound expressions whose ANDs may not be independent filters.
+  if (/[[\]"]/.test(where)) return [where];
+  const operators = findTopLevelKeywords(where, true);
+  if (operators.some(op => op.kw !== 'AND')) return [where];
+  const parts = [];
+  let start = 0;
+  for (const op of operators) {
+    parts.push(where.slice(start, op.index).trim());
+    start = op.index + op.length;
+  }
+  return [...parts, where.slice(start).trim()];
+}
+
 // Build sequential internal steps for a CTE or Subquery branch
 function buildBranchSteps({
   branchGroup,
@@ -303,6 +321,7 @@ function buildBranchSteps({
   targetNodeId,
   withPrefix,
   outerFromClause,
+  depth = 1,
 }) {
   const steps = [];
   const parsed = parseSelectClauses(innerSql);
@@ -337,7 +356,7 @@ function buildBranchSteps({
       joins.forEach((j, idx) => {
         cumFrom += `\n${j.clause}`;
         const m = j.clause.match(/JOIN\s+([^\s(]+(?:\s+(?:AS\s+)?\w+)?)/i);
-        const shortTarget = m ? m[1] : shortSnippet(j.clause, 32);
+        const shortTarget = m ? m[1].replace(/\s+ON$/i, '') : shortSnippet(j.clause, 32);
         steps.push({
           id: `${branchGroup}-join-${idx + 1}`,
           lane: 'branch',
@@ -351,18 +370,60 @@ function buildBranchSteps({
         });
       });
 
-      // B3. Subquery WHERE (succeeds if non-correlated; skipped gracefully if correlated)
+      // Keep each nested predicate attached to the filter that consumes it.
       if (parsed.whereClause) {
-        steps.push({
-          id: `${branchGroup}-where`,
-          lane: 'branch',
-          branchGroup,
-          branchTitle,
-          stage: 'WHERE',
-          title: 'Lọc trong nhánh (WHERE)',
-          clause: `WHERE ${shortSnippet(parsed.whereClause, 105)}`,
-          targetNodeId,
-          sql: `${withPrefix}SELECT * FROM ${parsed.fromClause}\nWHERE ${parsed.whereClause}`,
+        const predicates = branchPredicates(parsed.whereClause);
+        predicates.forEach((predicate, part) => {
+          const filterId = `${branchGroup}-where${part ? '-' + (part + 1) : ''}`;
+          const cumulative = predicates.slice(0, part + 1).join(' AND ');
+          const children = depth < 8 ? extractSubqueries(predicate) : [];
+          children.forEach((child, index) => {
+            const suffix = children.length > 1 ? ` #${index + 1}` : '';
+            // A repeated unaliased table in the child hides the parent's table.
+            // Avoid multiplying rows by an outer binding the child cannot reference.
+            const childFrom = parseSelectClauses(child.sql)?.fromClause || '';
+            const parentTable = parsed.fromClause.trim();
+            const shadowsParent = /^\w+$/.test(parentTable) && new RegExp(
+              '(?:^|\\bJOIN\\s+)' + parentTable + '(?=\\s+(?:ON|JOIN|INNER|LEFT|RIGHT|FULL|CROSS)\\b|$)', 'i'
+            ).test(childFrom);
+            steps.push(...buildBranchSteps({
+              branchGroup: `${filterId}-subq-${index + 1}`,
+              branchTitle: `${branchTitle} → ${child.kind}${suffix}`,
+              kind: child.kind,
+              innerSql: child.sql,
+              targetNodeId: filterId,
+              withPrefix,
+              outerFromClause: outerFromClause && shadowsParent ? outerFromClause : outerFromClause
+                ? `${outerFromClause} CROSS JOIN ${parsed.fromClause}`
+                : parsed.fromClause,
+              depth: depth + 1,
+            }));
+          });
+          const label = part ? 'AND' : 'WHERE';
+          const display = children.reduce((text, child) =>
+            text.replace(child.sql, '…'), predicate);
+          steps.push({
+            id: filterId,
+            lane: 'branch',
+            branchGroup,
+            branchTitle,
+            stage: 'WHERE',
+            title: `Điều kiện ${part + 1}/${predicates.length}`,
+            preview: `${label} ${display}`,
+            clause: `${label} ${predicate}`,
+            targetNodeId,
+            sql: `${withPrefix}SELECT * FROM ${parsed.fromClause}\nWHERE ${cumulative}`,
+          });
+          // Preserve SQL name resolution when an inner table shadows an outer one.
+          if (outerFromClause) {
+            steps.push({
+              ...steps[steps.length - 1],
+              fallbackForId: filterId,
+              isCorrelated: true,
+              sql: `${withPrefix}SELECT (SELECT COUNT(*) FROM ${parsed.fromClause}
+                WHERE ${cumulative}) AS _SoDongKhop, * FROM ${outerFromClause}`,
+            });
+          }
         });
       }
 
@@ -402,6 +463,12 @@ function buildBranchSteps({
 
   // Final output step of this branch:
   if (isExistsKind && outerFromClause) {
+    // A plain SELECT 1 retains one row per match. More complex projections
+    // (aggregates, TOP, set operations) use the exact boolean result alone.
+    const countSql = parsed && /^1$/.test(parsed.selectClause) &&
+      !parsed.groupByClause && !parsed.havingClause && !parsed.orderByClause
+      ? `(SELECT COUNT(*) FROM ${parsed.fromClause}${parsed.whereClause ? ' WHERE ' + parsed.whereClause : ''}) AS _SoDongKhop, `
+      : '';
     const colAlias = kind === 'NOT EXISTS' ? '_KetQua_NOT_EXISTS' : '_KetQua_EXISTS';
     steps.push({
       id: `${branchGroup}-eval`,
@@ -410,10 +477,10 @@ function buildBranchSteps({
       branchTitle,
       isCorrelated: true,
       stage: kind,
-      title: `Đánh giá ${kind} theo từng dòng ngoài`,
-      clause: `${kind} (${shortSnippet(innerSql, 95)})`,
+      title: kind === 'NOT EXISTS' ? 'Đúng khi không có dòng khớp' : 'Đúng khi có ít nhất 1 dòng khớp',
+      clause: `${kind} (${innerSql})`,
       targetNodeId,
-      sql: `${withPrefix}SELECT CASE WHEN ${kind} (${innerSql}) THEN N'TRUE (Giữ lại)' ELSE N'FALSE (Loại)' END AS ${colAlias}, * FROM ${outerFromClause}`,
+      sql: `${withPrefix}SELECT CASE WHEN ${kind} (${innerSql}) THEN N'TRUE' ELSE N'FALSE' END AS ${colAlias}, ${countSql}* FROM ${outerFromClause}`,
     });
   } else {
     // Try standalone subquery result
@@ -718,6 +785,7 @@ async function traceSelectQuery(db, cleanedSql) {
   const branchStepCountByGroup = new Map();
   let mainStepNum = 0;
   let prevMainNode = null;
+  let previousRows = [];
 
   planSteps.forEach((step, idx) => {
     const r = seq.results[idx];
@@ -749,6 +817,22 @@ async function traceSelectQuery(db, cleanedSql) {
           label: `${prevMainNode.rowCount} dòng`,
         });
       }
+      const outputRows = r.resultSets.at(-1)?.rows || [];
+      if (step.stage === 'WHERE' && prevMainNode && JSON.stringify(prevMainNode.columns) === JSON.stringify(rs.columns)) {
+        const counts = new Map();
+        for (const row of outputRows) {
+          const key = JSON.stringify(row);
+          counts.set(key, (counts.get(key) || 0) + 1);
+        }
+        node.decisions = previousRows.slice(0, MAX_PREVIEW_ROWS).map(row => {
+          const key = JSON.stringify(row);
+          const keep = (counts.get(key) || 0) > 0;
+          if (keep) counts.set(key, counts.get(key) - 1);
+          return [keep ? 'TRUE' : 'FALSE', ...row];
+        });
+        node.preview = `${rs.rowCount} giữ lại · ${previousRows.length - rs.rowCount} loại`;
+      }
+      previousRows = outputRows;
       prevMainNode = node;
     } else {
       const grp = step.branchGroup || step.id;
@@ -761,6 +845,7 @@ async function traceSelectQuery(db, cleanedSql) {
       const node = {
         id: step.id,
         lane: 'branch',
+        preview: step.preview,
         stepNumber: null,
         branchGroup: grp,
         branchTitle: step.branchTitle || step.title,
@@ -775,6 +860,10 @@ async function traceSelectQuery(db, cleanedSql) {
       };
       nodes.push(node);
 
+      if (step.stage === 'EXISTS' || step.stage === 'NOT EXISTS') {
+        const matches = r.resultSets.at(-1).rows.filter(row => row[0] === 'TRUE').length;
+        node.preview = `${matches} TRUE · ${rs.rowCount - matches} FALSE`;
+      }
       if (prevInBranch) {
         edges.push({
           from: prevInBranch.id,
@@ -787,7 +876,13 @@ async function traceSelectQuery(db, cleanedSql) {
     }
   });
 
-  // Connect the final node of each branch group to its target main node
+  // If a preview failed, attach to the nearest available parent result.
+  for (const node of nodes) {
+    if (node.targetNodeId && !succeededIds.has(node.targetNodeId)) {
+      const parent = planSteps.find(step => step.id === node.targetNodeId);
+      node.targetNodeId = branchPrevByGroup.get(parent?.branchGroup)?.id;
+    }
+  }
   for (const lastBranchNode of branchPrevByGroup.values()) {
     if (lastBranchNode.targetNodeId) {
       edges.push({

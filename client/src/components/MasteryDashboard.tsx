@@ -11,6 +11,8 @@ import {
 import { DatabasePack, ProgressStore, Question } from '../types';
 import { DifficultyBadge, TypeBadge } from './badges';
 
+import { DailyPractice } from './DailyPractice';
+
 interface Props {
   databases: DatabasePack[];
   progress: ProgressStore;
@@ -145,6 +147,7 @@ export const MasteryDashboard: React.FC<Props> = ({
           </div>
         </div>
 
+        <DailyPractice databases={databases} progress={progress} onJumpToQuestion={onJumpToQuestion} />
         {/* Database Progress Table */}
         <section className="space-y-3">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-slate-200">

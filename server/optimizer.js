@@ -48,6 +48,7 @@ function analyzeOptimization(userSql, question) {
 
   // 3. Derived table wrapper FROM (SELECT ...) when reference doesn't need it
   if (
+    !question.skills?.includes('DIVISION') &&
     /\bFROM\s*\(\s*SELECT\b/i.test(uNorm) &&
     !/\bFROM\s*\(\s*SELECT\b/i.test(rNorm) &&
     !/\bWITH\b/i.test(rNorm)

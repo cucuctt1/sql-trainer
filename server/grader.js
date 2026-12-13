@@ -46,6 +46,67 @@ function resultSetsEqual(a, b, orderMatters = false) {
   return true;
 }
 
+function violatesDivision(sql) {
+  // Ignore quoted SQL text, delimited identifiers and nested T-SQL comments.
+  let code = '', depth = 0;
+  for (let i = 0; i < sql.length; i++) {
+    const pair = sql.slice(i, i + 2);
+    if (pair === '/*') { depth++; i++; code += ' '; continue; }
+    if (depth) {
+      if (pair === '*/') { depth--; i++; }
+      continue;
+    }
+    if (pair === '--') {
+      while (i < sql.length && !/[\r\n]/.test(sql[i])) i++;
+      code += ' ';
+    } else if ("'\"[".includes(sql[i])) {
+      const end = sql[i] === '[' ? ']' : sql[i];
+      while (++i < sql.length) {
+        if (sql[i] !== end) continue;
+        if (sql[i + 1] !== end) break;
+        i++;
+      }
+      code += ' ? ';
+    } else code += sql[i];
+  }
+  return /\b(?:GROUP\s+BY|HAVING)\b/i.test(code);
+}
+
+function describeMismatch(actual, expected) {
+  if (actual.columns.length !== expected.columns.length) {
+    return ['Số cột cần trả về: ' + expected.columns.length + '. Bài làm trả về ' + actual.columns.length + ' cột. Kiểm tra danh sách SELECT.'];
+  }
+  const counts = new Map();
+  const key = row => JSON.stringify(row.map(normalizeCell));
+  for (const row of expected.rows) counts.set(key(row), (counts.get(key(row)) || 0) + 1);
+  const extra = [], missing = [], seen = new Set();
+  let repeated = 0;
+  for (const row of actual.rows) {
+    const id = key(row);
+    if (counts.get(id)) counts.set(id, counts.get(id) - 1);
+    else {
+      extra.push(row);
+      if (seen.has(id)) repeated++;
+    }
+    seen.add(id);
+  }
+  for (const row of expected.rows) {
+    const id = key(row);
+    if (counts.get(id)) {
+      missing.push(row);
+      counts.set(id, counts.get(id) - 1);
+    }
+  }
+  if (!extra.length && !missing.length) return ['Đủ dòng nhưng sai thứ tự. Kiểm tra ORDER BY và cách xử lý các giá trị bằng nhau.'];
+  const hints = [];
+  for (const [name, rows] of [['Thiếu', missing], ['Thừa', extra]]) {
+    if (rows.length) hints.push(name + ' ' + rows.length + ' dòng. Ví dụ: ' + JSON.stringify(rows[0]).slice(0, 220));
+  }
+  if (repeated) hints.push(repeated + ' dòng thừa bị lặp. Kiểm tra quan hệ một–nhiều và điều kiện JOIN.');
+  if ([...missing, ...extra].some(row => row.includes(null))) hints.push('Có giá trị NULL trong phần chênh lệch. Kiểm tra IS NULL và điều kiện lọc.');
+  return hints;
+}
+
 async function gradeSelect(db, question, userSql, debugInfo) {
   const datasets = [''];
   if (db.hiddenSql && db.hiddenSql.trim()) datasets.push(db.hiddenSql);
@@ -74,6 +135,8 @@ async function gradeSelect(db, question, userSql, debugInfo) {
     const userRs = userRes.resultSets[userRes.resultSets.length - 1];
     if (!resultSetsEqual(userRs, refRs, Boolean(question.orderMatters))) {
       debugInfo.reason = `Mismatch on dataset ${idx}`;
+      debugInfo.hints = idx === 0 ? describeMismatch(userRs, refRs)
+        : ['Đúng trên dữ liệu mẫu. Hãy thử với dữ liệu trùng, NULL hoặc tập rỗng.'];
       return false;
     }
   }
@@ -203,6 +266,10 @@ async function gradeTrigger(db, question, userSql, debugInfo) {
 }
 
 async function gradeSubmission(db, question, userSql) {
+  if (question.skills?.includes('DIVISION') && violatesDivision(userSql)) {
+    const message = 'Phép chia không cho phép GROUP BY hoặc HAVING. Thử tìm phần tử còn thiếu bằng NOT EXISTS hoặc EXCEPT.';
+    return { correct: false, debugReason: message, hints: [message] };
+  }
   const debugInfo = { reason: null };
   const check = validateUserSql(userSql);
   if (!check.valid) {
@@ -220,7 +287,7 @@ async function gradeSubmission(db, question, userSql) {
     correct = await gradeTrigger(db, question, userSql, debugInfo);
   }
 
-  return { correct, debugReason: debugInfo.reason };
+  return { correct, debugReason: debugInfo.reason, hints: debugInfo.hints };
 }
 
 module.exports = { gradeSubmission, clearGraderCache };

@@ -117,7 +117,7 @@ app.post('/api/visualize', async (req, res) => {
   res.json(trace);
 });
 
-// Strict Submit (WRONG returns ONLY { verdict: 'wrong' }; CORRECT also returns optional optimization coach / cheering message)
+// Practice feedback includes only public dataset examples.
 app.post('/api/submit', async (req, res) => {
   const { dbId, questionId, sql } = req.body || {};
   const found = getQuestionById(dbId, questionId);
@@ -126,9 +126,9 @@ app.post('/api/submit', async (req, res) => {
   }
 
   const t0 = Date.now();
-  const { correct } = await gradeSubmission(found.db, found.question, sql || '');
+  const { correct, hints } = await gradeSubmission(found.db, found.question, sql || '');
   if (!correct) {
-    return res.json({ verdict: 'wrong', durationMs: Date.now() - t0 });
+    return res.json({ verdict: 'wrong', hints, durationMs: Date.now() - t0 });
   }
 
   const optimization = analyzeOptimization(sql || '', found.question);
@@ -208,9 +208,9 @@ app.post('/api/exam/grade', async (req, res) => {
       results.push({ questionId: item.questionId, verdict: 'wrong' });
       continue;
     }
-    const { correct } = await gradeSubmission(db, q, item.sql || '');
+    const { correct, hints } = await gradeSubmission(db, q, item.sql || '');
     if (correct) correctCount++;
-    results.push({ questionId: q.id, verdict: correct ? 'correct' : 'wrong' });
+    results.push({ questionId: q.id, hints, verdict: correct ? 'correct' : 'wrong' });
   }
 
   res.json({

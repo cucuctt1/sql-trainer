@@ -43,7 +43,11 @@ export function recordSubmission(
     needsReview: false,
   };
 
+  const streak = verdict === 'correct' ? (prev.streak || 0) + 1 : 0;
+  const delayDays = [0, 1, 3, 7, 14, 30][Math.min(streak, 5)];
   const next: QuestionProgress = {
+    streak,
+    nextReview: Date.now() + delayDays * 86400000,
     status: verdict === 'correct' ? 'solved' : prev.status === 'solved' ? 'solved' : 'wrong',
     attempts: prev.attempts + 1,
     wrongCount: verdict === 'wrong' ? prev.wrongCount + 1 : prev.wrongCount,

@@ -48,12 +48,15 @@ export interface OptimizationFeedback {
 }
 
 export interface SubmitResponse {
+  hints?: string[];
   verdict: 'correct' | 'wrong';
   durationMs?: number;
   optimization?: OptimizationFeedback;
 }
 
 export interface TraceNode {
+  decisions?: ResultSet['rows'];
+  preview?: string;
   id: string;
   lane: 'main' | 'branch';
   stepNumber: number | null;
@@ -128,10 +131,12 @@ export interface ExamGradeResponse {
   dbId: string;
   total: number;
   correctCount: number;
-  results: { questionId: string; verdict: 'correct' | 'wrong' }[];
+  results: { questionId: string; hints?: string[]; verdict: 'correct' | 'wrong' }[];
 }
 
 export interface QuestionProgress {
+  streak?: number;
+  nextReview?: number;
   status: 'unattempted' | 'wrong' | 'solved';
   attempts: number;
   wrongCount: number;
@@ -150,6 +155,7 @@ export interface ExamHistoryEntry {
   correctCount: number;
   total: number;
   timeSpentSeconds: number;
+  missed?: string[];
 }
 
 export interface ProgressStore {

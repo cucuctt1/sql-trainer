@@ -20,6 +20,8 @@ import {
 } from 'lucide-react';
 import { TraceEdge, TraceNode, VisualizeResponse } from '../types';
 
+import { RowDecisions, ActiveDecision } from './RowDecisions';
+
 interface Props {
   open: boolean;
   onClose: () => void;
@@ -35,10 +37,10 @@ interface Pos {
 }
 
 const NODE_W = 248;
-const NODE_H = 108;
+const NODE_H = 150;
 const MAIN_GAP_X = 84;
-const BRANCH_GAP_X = 64;
-const BRANCH_ROW_GAP_Y = 165;
+const BRANCH_GAP_X = 96;
+const BRANCH_ROW_GAP_Y = 212;
 
 const STAGE_STYLE: Record<string, string> = {
   CTE: 'bg-violet-500/15 text-violet-700 dark:text-violet-300 border-violet-500/40',
@@ -92,17 +94,17 @@ function computeInitialLayout(nodes: TraceNode[]): Record<string, Pos> {
     };
   });
 
-  // Place each branch group above its target main node (stacked cleanly so no overlap)
+  // Place each branch group above its target node (stacked cleanly so no overlap)
   groupOrder.forEach((gid, gIdx) => {
     const gNodes = groups.get(gid)!;
     const targetId = gNodes[gNodes.length - 1]?.targetNodeId;
     const targetPos = targetId ? positions[targetId] : null;
     const rowY = mainY - (gIdx + 1) * BRANCH_ROW_GAP_Y - 24;
 
-    // Align last node of branch right above its target main node (clamped >= 60)
+    // Align last node of branch right above its target main node
     const totalW = gNodes.length * NODE_W + (gNodes.length - 1) * BRANCH_GAP_X;
-    let firstX = targetPos ? targetPos.x + NODE_W - totalW : startX;
-    if (firstX < 60) firstX = 60;
+    const firstX = targetPos ? targetPos.x + NODE_W - totalW : startX;
+
 
     gNodes.forEach((n, idx) => {
       positions[n.id] = {
@@ -112,6 +114,8 @@ function computeInitialLayout(nodes: TraceNode[]): Record<string, Pos> {
     });
   });
 
+  const shift = 60 - Math.min(60, ...Object.values(positions).map(p => p.x));
+  Object.values(positions).forEach(p => { p.x += shift; });
   return positions;
 }
 
@@ -123,14 +127,24 @@ export const QueryFlowCanvas: React.FC<Props> = ({
   loading,
   onRetrace,
 }) => {
-  const nodes = trace?.nodes || [];
-  const edges = trace?.edges || [];
+  const [decision, setDecision] = useState<ActiveDecision | null>(null);
+  const [compact, setCompact] = useState(false);
+  const { nodes, edges } = useMemo(() => {
+    const all = trace?.nodes || [];
+    const links = trace?.edges || [];
+    if (!compact) return { nodes: all, edges: links };
+    const last = new Map(all.filter(n => n.branchGroup).map(n => [n.branchGroup, n.id]));
+    const destination = new Map(all.map(n => [n.id, last.get(n.branchGroup) || n.id]));
+    return {
+      nodes: all.filter(n => destination.get(n.id) === n.id).map(n => ({
+        ...n, targetNodeId: n.targetNodeId && destination.get(n.targetNodeId)
+      })),
+      edges: links.map(e => ({ ...e, to: destination.get(e.to) || e.to }))
+        .filter(e => destination.get(e.from) === e.from && e.from !== e.to)
+    };
+  }, [trace, compact]);
 
-  const orderedIds = useMemo(() => {
-    const branches = nodes.filter((n) => n.lane === 'branch');
-    const mains = nodes.filter((n) => n.lane === 'main');
-    return [...branches, ...mains].map((n) => n.id);
-  }, [nodes]);
+  const orderedIds = useMemo(() => nodes.map(n => n.id), [nodes]);
 
   const [positions, setPositions] = useState<Record<string, Pos>>({});
   const [pan, setPan] = useState<Pos>({ x: 40, y: 30 });
@@ -196,8 +210,7 @@ export const QueryFlowCanvas: React.FC<Props> = ({
     const layout = computeInitialLayout(nodes);
     setPositions(layout);
     setAutoPlay(false);
-    const firstMain = nodes.find((n) => n.lane === 'main') || nodes[0];
-    setSelectedId(firstMain ? firstMain.id : '');
+    setSelectedId(nodes[0].id);
     // Fit after frame so canvas dimensions are measured
     const raf = requestAnimationFrame(() => fitView(layout));
     return () => cancelAnimationFrame(raf);
@@ -303,7 +316,7 @@ export const QueryFlowCanvas: React.FC<Props> = ({
 
   // Auto-play stepper
   useEffect(() => {
-    if (!autoPlay || orderedIds.length <= 1) return;
+    if (!open || !autoPlay || orderedIds.length <= 1) return;
     const timer = setInterval(() => {
       setSelectedId((prev) => {
         const idx = orderedIds.indexOf(prev);
@@ -315,11 +328,13 @@ export const QueryFlowCanvas: React.FC<Props> = ({
       });
     }, 1150);
     return () => clearInterval(timer);
-  }, [autoPlay, orderedIds]);
+  }, [open, autoPlay, orderedIds]);
 
   if (!open) return null;
 
   const selectedNode = nodes.find((n) => n.id === selectedId) || nodes[0];
+  const joinKeys = new Set(selectedNode?.stage.includes('JOIN')
+    ? [...selectedNode.clause.matchAll(/\.(\w+)/g)].map(match => match[1].toLowerCase()) : []);
   const curOrdIdx = selectedNode ? orderedIds.indexOf(selectedNode.id) : 0;
 
   const nodeById = new Map<string, TraceNode>();
@@ -331,8 +346,7 @@ export const QueryFlowCanvas: React.FC<Props> = ({
     if (!p1 || !p2) return null;
 
     const fromNode = nodeById.get(edge.from);
-    const toNode = nodeById.get(edge.to);
-    const isBranchToMain = fromNode?.lane === 'branch' && toNode?.lane === 'main';
+    const isBranchLink = fromNode?.lane === 'branch' && fromNode.targetNodeId === edge.to;
 
     let x1: number;
     let y1: number;
@@ -342,7 +356,7 @@ export const QueryFlowCanvas: React.FC<Props> = ({
     let midX: number;
     let midY: number;
 
-    if (isBranchToMain) {
+    if (isBranchLink) {
       const branchAbove = p1.y + NODE_H / 2 <= p2.y + NODE_H / 2;
       x1 = p1.x + NODE_W / 2;
       y1 = branchAbove ? p1.y + NODE_H : p1.y;
@@ -369,7 +383,9 @@ export const QueryFlowCanvas: React.FC<Props> = ({
     }
 
     const isHighlighted = selectedNode && (edge.from === selectedNode.id || edge.to === selectedNode.id);
-    const strokeColor = isBranchToMain
+    const activeRow = decision?.nodeId === edge.from && selectedNode?.id === edge.from ? decision : null;
+    const excluded = activeRow && fromNode?.decisions && !activeRow.passed;
+    const strokeColor = activeRow ? (activeRow.passed ? '#10b981' : '#f43f5e') : isBranchLink
       ? isHighlighted
         ? '#a78bfa'
         : '#8b5cf6'
@@ -381,7 +397,7 @@ export const QueryFlowCanvas: React.FC<Props> = ({
       ? '#38bdf8'
       : '#6366f1';
 
-    const markerId = isBranchToMain
+    const markerId = isBranchLink
       ? 'arrow-violet'
       : edge.isBranch
       ? 'arrow-amber'
@@ -406,10 +422,16 @@ export const QueryFlowCanvas: React.FC<Props> = ({
           fill="none"
           stroke={strokeColor}
           strokeWidth={isHighlighted ? 2.6 : 2}
-          strokeDasharray={isBranchToMain ? '6 4' : undefined}
+          strokeDasharray={isBranchLink ? '6 4' : undefined}
           markerEnd={`url(#${markerId})`}
           opacity={isHighlighted ? 1 : 0.78}
         />
+        {isHighlighted && autoPlay && <circle r="4" fill={strokeColor}>
+          <animateMotion dur="1s" path={d} repeatCount="indefinite" />
+        </circle>}
+        {activeRow && !excluded && <circle key={activeRow.index} r="5" fill={strokeColor}>
+          <animateMotion dur="1.1s" path={d} fill="freeze" />
+        </circle>}
         {/* Label pill on strand */}
         <g transform={`translate(${midX}, ${midY})`}>
           <rect
@@ -431,7 +453,8 @@ export const QueryFlowCanvas: React.FC<Props> = ({
             fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
             fontWeight={600}
           >
-            {isBranchToMain ? `↳ ${edge.label}` : edge.label}
+            {activeRow ? (excluded ? '× ' : activeRow.passed ? '✓ ' : '✗ ') + activeRow.label
+              : isBranchLink ? `↳ ${edge.label}` : edge.label}
           </text>
         </g>
       </g>
@@ -458,6 +481,10 @@ export const QueryFlowCanvas: React.FC<Props> = ({
           </div>
         </div>
 
+        {trace?.nodes?.some(n => n.branchGroup) && (
+          <button className="text-xs rounded-lg bg-violet-500/10 text-violet-700 dark:text-violet-300 px-3 py-2"
+            onClick={() => setCompact(v => !v)}>{compact ? 'Mở rộng nhánh' : 'Thu gọn nhánh'}</button>
+        )}
         {/* Center Stepper */}
         {trace?.ok && orderedIds.length > 0 && (
           <div className="hidden md:flex items-center gap-1.5 bg-slate-100 dark:bg-[#141925] px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-800 text-xs">
@@ -742,8 +769,8 @@ export const QueryFlowCanvas: React.FC<Props> = ({
                   <div className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">
                     {node.title}
                   </div>
-                  <div className="text-[10px] font-mono text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                    {node.clause}
+                  <div title={node.clause} className="text-[10px] font-mono text-slate-500 dark:text-slate-400 line-clamp-2 break-words mt-0.5">
+                    {node.preview || node.clause}
                   </div>
 
                   {/* Click hint pill */}
@@ -788,7 +815,7 @@ export const QueryFlowCanvas: React.FC<Props> = ({
 
             <div className="flex items-center gap-3 shrink-0 text-xs">
               <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
-                Đang giữ: <strong className="text-slate-800 dark:text-slate-100">{selectedNode.rowCount}</strong> dòng
+                Kết quả: <strong className="text-slate-800 dark:text-slate-100">{selectedNode.rowCount}</strong> dòng
                 {selectedNode.truncated ? ' (50 dòng đầu)' : ''}
               </span>
               <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">
@@ -807,7 +834,9 @@ export const QueryFlowCanvas: React.FC<Props> = ({
 
           {drawerOpen && (
             <div className="max-h-60 overflow-auto border-t border-slate-200 dark:border-slate-800">
-              {selectedNode.columns.length === 0 ? (
+              {selectedNode.decisions || ['EXISTS','NOT EXISTS'].includes(selectedNode.stage) ? (
+                <RowDecisions key={selectedNode.id} node={selectedNode} onFocus={setDecision} />
+              ) : selectedNode.columns.length === 0 ? (
                 <div className="p-5 text-center text-xs text-slate-400">
                   Không có dữ liệu dạng bảng ở bước này.
                 </div>
@@ -816,7 +845,8 @@ export const QueryFlowCanvas: React.FC<Props> = ({
                   <thead className="sticky top-0 z-10">
                     <tr className="bg-slate-100 dark:bg-[#141925] text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-800">
                       {selectedNode.columns.map((c, idx) => (
-                        <th key={idx} className="px-3 py-1.5 whitespace-nowrap font-semibold">
+                        <th key={idx} className={'px-3 py-1.5 whitespace-nowrap font-semibold ' +
+                          (joinKeys.has(c.toLowerCase()) ? 'bg-amber-500/25' : '')}>
                           {c}
                         </th>
                       ))}
@@ -845,7 +875,8 @@ export const QueryFlowCanvas: React.FC<Props> = ({
                             return (
                               <td
                                 key={cIdx}
-                                className="px-3 py-1.5 whitespace-nowrap text-slate-800 dark:text-slate-200"
+                                className={'px-3 py-1.5 whitespace-nowrap text-slate-800 dark:text-slate-200 ' +
+                                  (joinKeys.has(selectedNode.columns[cIdx].toLowerCase()) ? 'bg-amber-500/10' : '')}
                               >
                                 {strVal === null ? (
                                   <span className="italic text-slate-400">NULL</span>
