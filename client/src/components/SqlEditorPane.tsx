@@ -327,13 +327,14 @@ export const SqlEditorPane: React.FC<Props> = ({
           ) : null}
           {verdict === 'correct' && optimization && (
             <div className="px-4 pb-3">
-              {!optimization.hasOptimization ? (
+              {optimization.cheerMessage && (
                 <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-800 dark:text-emerald-200 font-medium">
                   <Sparkles className="w-4 h-4 text-emerald-500 shrink-0" />
-                  <span>{optimization.cheerMessage}</span>
+                  <span data-sql-cheer lang="vi" role="status">{optimization.cheerMessage}</span>
                 </div>
-              ) : (
-                <div className="p-3 rounded-lg bg-white/80 dark:bg-[#111622] border border-amber-500/35 space-y-2 text-xs">
+              )}
+              {optimization.hasOptimization && (
+                <div className="mt-2 p-3 rounded-lg bg-white/80 dark:bg-[#111622] border border-amber-500/35 space-y-2 text-xs">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 font-bold text-amber-700 dark:text-amber-300">
                       <Zap className="w-3.5 h-3.5 text-amber-500" />

@@ -1,4 +1,5 @@
 import { remember } from './components/PracticeHistory';
+import { practiceCheer } from './practiceCheer';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Database,
@@ -265,7 +266,11 @@ export default function App() {
       if (version !== revision.current) return;
       setHints(res.hints || ['Chạy thử để kiểm tra lỗi SQL và đối chiếu kết quả với yêu cầu đề bài.']);
       setVerdict(res.verdict);
-      setOptimization(res.verdict === 'correct' ? res.optimization || null : null);
+      setOptimization(res.verdict === 'correct' ? {
+        hasOptimization: false, tips: [], suggestedSql: null,
+        ...res.optimization,
+        cheerMessage: practiceCheer(activeQuestion, progress.questions[activeQuestion.id]),
+      } : null);
       setProgress((prev) => recordSubmission(prev, activeQuestion.id, res.verdict, draft));
     } catch {
       if (version !== revision.current) return;
